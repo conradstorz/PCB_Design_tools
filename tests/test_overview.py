@@ -41,7 +41,7 @@ def test_undrawn_board_gets_an_overview_and_a_notice(fan: Path) -> None:
     assert "agreement check skipped" in result.stdout
 
 
-class Overview:
+class OverviewPdf:
     """What a reader sees in an overview PDF."""
 
     def __init__(self, path: Path) -> None:
@@ -59,11 +59,11 @@ def squash(text: str) -> str:
     return "".join(text.split())
 
 
-def build_overview(project: Path) -> Overview:
+def build_overview(project: Path) -> OverviewPdf:
     result = pcb_docs(project)
     assert result.returncode == 0, result.stderr
     (path,) = (project / "hardware").glob("*-overview.pdf")
-    return Overview(path)
+    return OverviewPdf(path)
 
 
 def test_overview_opens_with_the_purpose_on_us_letter_with_version_and_date(fan: Path) -> None:
@@ -174,6 +174,66 @@ def test_section_taller_than_a_page_is_rejected(fan: Path) -> None:
     edit(fan, "Switches the fan.", "Switches the fan. " * 60)
 
     assert "more than two pages" in rejected(fan)
+
+
+def add_rails(project: Path, count: int) -> None:
+    rail = '\n[[power.rail]]\nname = "R{}"\nvoltage = "5 V DC"\nfrom = "fuse"\nfeeds = ["Controller"]\n'
+    edit(project, "\n# One [[output]]", "".join(map(rail.format, range(count))) + "\n# One [[output]]")
+
+
+def test_table_too_tall_for_the_first_page_continues_on_the_second(fan: Path) -> None:
+    add_rails(fan, 25)
+
+    first, second = build_overview(fan).pages
+
+    # The heading stays with the start of its table, and the column names are repeated.
+    assert squash("Rail Voltage Comes from Feeds +12V") in first
+    assert squash("Rail Voltage Comes from Feeds R") in second
+
+
+def test_heading_stays_with_the_first_row_of_its_table(fan: Path) -> None:
+    add_rails(fan, 25)
+    edit(fan, "Switches the fan.", "Switches the fan. " * 12)
+
+    first, _ = build_overview(fan).pages
+
+    assert squash("Rail Voltage Comes from Feeds +12V") in first.partition("Powerpath")[2]
+
+
+def test_overview_that_only_fits_with_a_heading_cut_off_from_its_table_is_rejected(fan: Path) -> None:
+    add_rails(fan, 22)
+    edit(fan, "Switches the fan.", "Switches the fan. " * 15)
+
+    assert "more than two pages" in rejected(fan)
+
+
+def test_names_too_long_for_the_diagram_are_reported_with_unknown_sections(fan: Path) -> None:
+    edit(fan, '"FAN_ON"', '"' + "F" * 40 + '"')
+    edit(fan, 'to = "Fan driver"', 'to = "Fan drivr"')
+    edit(fan, 'section = "Power supply"\nsignal = "12V_IN"', 'section = "Power suply"\nsignal = "' + "P" * 40 + '"')
+
+    messages = rejected(fan)
+
+    for text in ('"Fan drivr"', '"Power suply"', f'"{"F" * 40}" is too long', f'"{"P" * 40}" is too long'):
+        assert text in messages
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "item"),
+    [
+        pytest.param('"FAN_ON"', '"' + "F" * 40 + '"', "section link", id="section link"),
+        pytest.param('"Fan driver"', '"' + "F" * 40 + '"', "section", id="section"),
+        pytest.param('"fan-controller"', '"' + "F" * 80 + '"', "board", id="board"),
+    ],
+)
+def test_name_too_long_is_reported_once_for_the_item_it_belongs_to(fan: Path, old: str, new: str, item: str) -> None:
+    path = fan / "hardware" / "overview.toml"
+    path.write_text(path.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+
+    messages = rejected(fan)
+
+    assert f"Problem: {item} {new}: {new} is too long" in messages
+    assert "1 problem found" in messages
 
 
 def test_missing_schematic_is_rejected_unless_marked_not_drawn(tmp_path: Path) -> None:

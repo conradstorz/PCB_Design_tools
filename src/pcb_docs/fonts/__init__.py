@@ -8,6 +8,10 @@ from reportlab.pdfbase.ttfonts import TTFont
 REGULAR = "DejaVuSans"
 BOLD = "DejaVuSans-Bold"
 
+# The smallest text in any PDF. Even a lower-case "x" is 2 mm tall at this size.
+SMALL = 10.5
+SMALL_LEADING = 13.0
+
 
 def _register(name: str) -> TTFont:
     font = TTFont(name, str(Path(__file__).parent / f"{name}.ttf"))

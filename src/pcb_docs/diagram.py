@@ -17,11 +17,11 @@ from reportlab.lib.colors import Color, HexColor, black, white
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.platypus import Flowable
 
-from pcb_docs.fonts import BOLD, REGULAR
+from pcb_docs.fonts import BOLD, REGULAR, SMALL, SMALL_LEADING
 from pcb_docs.model import Board, Overview, Section
 
-SIZE = 10.5
-LEADING = 13.0
+SIZE = SMALL
+LEADING = SMALL_LEADING
 PAD = 6.0
 
 FAR_END_RIGHT = 104.0
@@ -30,6 +30,9 @@ SECTION_LEFT = 228.0
 SECTION_RIGHT = 362.0
 LANE_SPACING = 7.0
 MIN_LINK_LABEL = 92.0
+FAR_END_WIDTH = FAR_END_RIGHT - 2 * PAD
+OFF_BOARD_LABEL_WIDTH = FRAME_LEFT - FAR_END_RIGHT - 8
+SECTION_TEXT_WIDTH = SECTION_RIGHT - SECTION_LEFT - 2 * PAD
 
 LABEL_TO_LINE = 4.0
 LINE_TO_NEXT_LABEL = 6.0
@@ -80,6 +83,61 @@ class _LinkPath:
     target: _Row = field(default_factory=lambda: _Row([]))
 
 
+def _link_label_width(width: float, lanes: int) -> float:
+    return width - PAD - lanes * LANE_SPACING - SECTION_RIGHT - 8
+
+
+def _pieces(word: str, width: float, font: str) -> list[str]:
+    """The word whole if it fits, or else split after each joining character."""
+    if stringWidth(word, font, SIZE) <= width:
+        return [word]
+    return re.findall(r"[^_\-/.]*[_\-/.]+|[^_\-/.]+", word)
+
+
+def _split_lines(text: str, width: float, font: str = REGULAR) -> list[str]:
+    lines = [""]
+    for word in text.split():
+        for index, piece in enumerate(_pieces(word, width, font)):
+            joined = lines[-1] + (" " if lines[-1] and index == 0 else "") + piece
+            if lines[-1] and stringWidth(joined, font, SIZE) > width:
+                lines.append(piece)
+            else:
+                lines[-1] = joined
+    return lines
+
+
+def _too_long(text: str, width: float, item: str, font: str = REGULAR) -> list[str]:
+    """Describes each part of the text that is wider than a line."""
+    return [
+        f'{item}: "{piece}" is too long for the block diagram; shorten it'
+        for word in text.split()
+        for piece in _pieces(word, width, font)
+        if stringWidth(piece, font, SIZE) > width
+    ]
+
+
+def problems_in_undrawn_names(overview: Overview, width: float) -> list[str]:
+    """Checks the names that no diagram shows, because their section or board is wrong."""
+    boards = {board.name for board in overview.boards}
+    shown = {section.name for section in overview.sections if section.board in boards}
+    widest_link_label = _link_label_width(width, lanes=1)
+    problems = []
+    for section in overview.sections:
+        if section.name not in shown:
+            item = f'section "{section.name}"'
+            problems += _too_long(section.name, SECTION_TEXT_WIDTH, item, BOLD)
+            problems += _too_long(section.does, SECTION_TEXT_WIDTH, item)
+    for link in overview.links:
+        if not {link.source, link.target} <= shown:
+            problems += _too_long(link.signal, widest_link_label, f'section link "{link.signal}"')
+    for connection in overview.off_board:
+        if connection.section not in shown:
+            item = f'off-board connection "{connection.signal}"'
+            problems += _too_long(connection.signal, OFF_BOARD_LABEL_WIDTH, item)
+            problems += _too_long(connection.far_end, FAR_END_WIDTH, item)
+    return list(dict.fromkeys(problems))
+
+
 class BoardDiagram(Flowable):
     """One board's sections, section links and off-board connections.
 
@@ -104,20 +162,12 @@ class BoardDiagram(Flowable):
         self._show(0, len(self._boxes))
 
     def _wrap(self, text: str, width: float, item: str, font: str = REGULAR) -> list[str]:
-        """Splits text into lines, breaking a long name only after a joining character."""
-        lines = [""]
-        for word in text.split():
-            fits = stringWidth(word, font, SIZE) <= width
-            pieces = [word] if fits else re.findall(r"[^_\-/.]*[_\-/.]+|[^_\-/.]+", word)
-            for index, piece in enumerate(pieces):
-                if stringWidth(piece, font, SIZE) > width:
-                    self.problems.append(f'{item}: "{piece}" is too long for the block diagram; shorten it')
-                joined = lines[-1] + (" " if lines[-1] and index == 0 else "") + piece
-                if lines[-1] and stringWidth(joined, font, SIZE) > width:
-                    lines.append(piece)
-                else:
-                    lines[-1] = joined
-        return lines
+        self._check(text, width, item, font)
+        return _split_lines(text, width, font)
+
+    def _check(self, text: str, width: float, item: str, font: str = REGULAR) -> None:
+        # A name is drawn in several places, but its problem is listed once.
+        self.problems = list(dict.fromkeys(self.problems + _too_long(text, width, item, font)))
 
     def _section_box(self, section: Section, overview: Overview, link_rows: list[_Row]) -> _SectionBox:
         item = f'section "{section.name}"'
@@ -130,14 +180,13 @@ class BoardDiagram(Flowable):
         for (far_end, voltage), names in signals.items():
             label = f'off-board connection "{", ".join(names)}" of {item}'
             if far_end not in far_ends:
-                far_ends[far_end] = _FarEnd(self._wrap(far_end, FAR_END_RIGHT - 2 * PAD, label), [])
+                far_ends[far_end] = _FarEnd(self._wrap(far_end, FAR_END_WIDTH, label), [])
             text = ", ".join(names) + (f" ({voltage})" if voltage else "")
-            row = _Row(self._wrap(text, FRAME_LEFT - FAR_END_RIGHT - 8, label))
+            row = _Row(self._wrap(text, OFF_BOARD_LABEL_WIDTH, label))
             far_ends[far_end].rows.append(row)
-        text_width = SECTION_RIGHT - SECTION_LEFT - 2 * PAD
         return _SectionBox(
-            self._wrap(section.name, text_width, item, BOLD),
-            self._wrap(section.does, text_width, item),
+            self._wrap(section.name, SECTION_TEXT_WIDTH, item, BOLD),
+            self._wrap(section.does, SECTION_TEXT_WIDTH, item),
             list(far_ends.values()),
             link_rows,
         )
@@ -175,11 +224,11 @@ class BoardDiagram(Flowable):
             lane_of[number] = lane
 
         self._lanes_left = self.width - PAD - len(lanes) * LANE_SPACING
-        label_width = self._lanes_left - SECTION_RIGHT - 8
+        label_width = _link_label_width(self.width, len(lanes))
         if label_width < MIN_LINK_LABEL:
             self.problems.append(
                 f'board "{board.name}": too many section links run side by side for the block diagram; '
-                "put linked sections next to each other"
+                "put linked sections next to each other, and a section with many links in the middle of the list"
             )
             label_width = MIN_LINK_LABEL
 
@@ -187,8 +236,10 @@ class BoardDiagram(Flowable):
         rows: dict[str, list[_Row]] = {section.name: [] for section in sections}
         for here, _, number, is_source in ends:
             names, source_name, target_name = links[number]
-            text = f"{names} to {target_name}" if is_source else f"{names} from {source_name}"
-            row = _Row(self._wrap(text, label_width, f'section link "{names}"'))
+            joining, other_end = ("to", target_name) if is_source else ("from", source_name)
+            self._check(names, label_width, f'section link "{names}"')
+            self._check(other_end, label_width, f'section "{other_end}"')
+            row = _Row(_split_lines(f"{names} {joining} {other_end}", label_width))
             rows[sections[here].name].append(row)
             if is_source:
                 self._paths[number].source = row

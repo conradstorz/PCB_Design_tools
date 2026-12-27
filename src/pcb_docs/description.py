@@ -3,6 +3,7 @@
 import re
 import tomllib
 from collections.abc import Collection, Iterable
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -20,7 +21,8 @@ class UnreadableDescription(Exception):
 def load(path: Path) -> tuple[Overview, list[str]]:
     """Reads the description file and lists every problem in it.
 
-    The overview leaves out anything too damaged to use, so its layout can still be checked.
+    The overview leaves out anything too damaged to use, so its layout can still be checked. A section
+    link or off-board connection whose section is wrong stays in it, with that section left blank.
     """
     problems: list[str] = []
     top = _Table(_read(path), "", problems)
@@ -62,10 +64,13 @@ def load(path: Path) -> tuple[Overview, list[str]]:
     for table in top.tables("link", numbered=True):
         link = SectionLink(table.text("signal"), table.reference("from", board_of), table.reference("to", board_of))
         table.reject_unknown_keys()
-        if not (link.signal and link.source and link.target):
+        if not link.signal:
             continue
-        if link.source == link.target:
+        if not (link.source and link.target):
+            pass  # Already reported.
+        elif link.source == link.target:
             table.problem(f'joins section "{link.source}" to itself')
+            link = replace(link, target="")
         elif {board_of[link.source], board_of[link.target]} <= board_names and (
             board_of[link.source] != board_of[link.target]
         ):
@@ -73,9 +78,16 @@ def load(path: Path) -> tuple[Overview, list[str]]:
                 f'joins sections on different boards, "{board_of[link.source]}" and "{board_of[link.target]}"; '
                 "connections between boards are not supported yet"
             )
-        else:
-            links.append(link)
-    _reject_duplicates((f'section link "{k.signal}" from "{k.source}" to "{k.target}"' for k in links), problems)
+            link = replace(link, target="")
+        links.append(link)
+    _reject_duplicates(
+        (
+            f'section link "{link.signal}" from "{link.source}" to "{link.target}"'
+            for link in links
+            if link.source and link.target
+        ),
+        problems,
+    )
 
     off_board = []
     for table in top.tables("off_board", numbered=True):
@@ -86,10 +98,11 @@ def load(path: Path) -> tuple[Overview, list[str]]:
             table.text("voltage", required=False),
         )
         table.reject_unknown_keys()
-        if connection.section and connection.signal and connection.far_end:
+        if connection.signal and connection.far_end:
             off_board.append(connection)
     _reject_duplicates(
-        (f'off-board connection "{c.signal}" from "{c.section}" to "{c.far_end}"' for c in off_board), problems
+        (f'off-board connection "{c.signal}" from "{c.section}" to "{c.far_end}"' for c in off_board if c.section),
+        problems,
     )
 
     power = _power_path(top, board_of)
