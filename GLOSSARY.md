@@ -19,6 +19,28 @@ The first staged power-up and checking of a newly built board.
 Said of a version whose bring-up is complete and which has done its real job for 7 days without a fault or reset.
 _Avoid_: Tested, working
 
+## Design documents
+
+**Section**:
+The part of a board that does one function, describable in a sentence and testable on its own. Repeated identical channels form one section.
+_Avoid_: Sub-section, block, stage
+
+**Functional overview**:
+A short document showing what a project does, its sections, and how they connect to each other and the outside.
+_Avoid_: Block diagram, functional design overview
+
+**Section schematic**:
+A board's schematic, divided into one sheet per section.
+_Avoid_: Sub-section PDF, illustration
+
+**Off-board connection**:
+A connection between a section and something not on the same board.
+_Avoid_: External connection
+
+**Section link**:
+A connection between two sections of the same board.
+_Avoid_: Internal connection
+
 ## Wiring
 
 **Field wiring**:
