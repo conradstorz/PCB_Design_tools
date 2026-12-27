@@ -1,0 +1,55 @@
+# Deliberate mistake: the section link goes to a section that does not exist.
+
+name = "unknown-section"
+date = 2026-12-27
+purpose = "Lights a cupboard while its door is open."
+
+[[board]]
+name = "unknown-section"
+version = "V1"
+schematic = "unknown-section/unknown-section.kicad_sch"
+drawn = false
+
+[[section]]
+name = "Power supply"
+board = "unknown-section"
+does = "Fuses the 12 V input."
+
+[[section]]
+name = "Lamp driver"
+board = "unknown-section"
+does = "Switches the lamp from a door switch."
+
+[[link]]
+signal = "DOOR_OPEN"
+from = "Power supply"
+to = "Lamp drivr"
+
+[[off_board]]
+section = "Power supply"
+signal = "12V_IN"
+to = "12 V DC supply"
+voltage = "12 V DC"
+
+[[off_board]]
+section = "Lamp driver"
+signal = "LAMP+"
+to = "Lamp"
+voltage = "12 V DC"
+
+[power]
+source = "Bought 12 V DC supply"
+voltage = "12 V DC"
+fuse = "Plain glass fuse, rating TBD"
+
+[[power.rail]]
+name = "+12V"
+voltage = "12 V DC"
+from = "fuse"
+feeds = ["Lamp driver"]
+
+[[output]]
+name = "Lamp"
+section = "Lamp driver"
+on_power_loss = "Goes dark."
+on_controller_failure = "Not affected: there is no controller."

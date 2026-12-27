@@ -1,0 +1,225 @@
+# A correct project whose overview needs both pages.
+
+name = "plant-watering"
+date = 2026-12-27
+
+purpose = """
+Waters four indoor plants on one shelf when their soil is dry. Each plant has a soil probe and a
+valve fed by gravity from a small tank. The board opens one valve at a time, stops when the tank is
+nearly empty, and reports over Wi-Fi. The plants and tank stand in a drip tray, and water in the
+tray shuts every valve.
+"""
+
+[[board]]
+name = "plant-watering"
+version = "V1"
+schematic = "plant-watering/plant-watering.kicad_sch"
+drawn = false
+
+[[section]]
+name = "Power supply"
+board = "plant-watering"
+does = "Fuses the 12 V input and makes 5 V."
+
+[[section]]
+name = "Controller"
+board = "plant-watering"
+does = "ESP32 dev board. Decides which plants need water and reports over Wi-Fi."
+
+[[section]]
+name = "Moisture inputs"
+board = "plant-watering"
+does = "Four identical channels. Each reads one soil probe."
+
+[[section]]
+name = "Tank level input"
+board = "plant-watering"
+does = "Tells the controller when the tank is nearly empty."
+
+[[section]]
+name = "Valve drivers"
+board = "plant-watering"
+does = "Four identical channels. A resistor holds each valve off when its input floats."
+
+[[section]]
+name = "Spill cutoff"
+board = "plant-watering"
+does = "A float switch in the drip tray cuts the valves' supply without using software."
+
+[[section]]
+name = "Status lamp"
+board = "plant-watering"
+does = "Shows whether the controller is running and whether the tank is low."
+
+[[link]]
+signal = "SOIL_1"
+from = "Moisture inputs"
+to = "Controller"
+
+[[link]]
+signal = "SOIL_2"
+from = "Moisture inputs"
+to = "Controller"
+
+[[link]]
+signal = "SOIL_3"
+from = "Moisture inputs"
+to = "Controller"
+
+[[link]]
+signal = "SOIL_4"
+from = "Moisture inputs"
+to = "Controller"
+
+[[link]]
+signal = "TANK_LOW"
+from = "Tank level input"
+to = "Controller"
+
+[[link]]
+signal = "VALVE_1_ON"
+from = "Controller"
+to = "Valve drivers"
+
+[[link]]
+signal = "VALVE_2_ON"
+from = "Controller"
+to = "Valve drivers"
+
+[[link]]
+signal = "VALVE_3_ON"
+from = "Controller"
+to = "Valve drivers"
+
+[[link]]
+signal = "VALVE_4_ON"
+from = "Controller"
+to = "Valve drivers"
+
+[[link]]
+signal = "SPILL"
+from = "Spill cutoff"
+to = "Controller"
+
+[[link]]
+signal = "STATUS"
+from = "Controller"
+to = "Status lamp"
+
+[[off_board]]
+section = "Power supply"
+signal = "12V_IN"
+to = "12 V DC supply"
+voltage = "12 V DC"
+
+[[off_board]]
+section = "Power supply"
+signal = "GND"
+to = "12 V DC supply"
+
+[[off_board]]
+section = "Moisture inputs"
+signal = "PROBE_1"
+to = "Four soil moisture probes"
+voltage = "up to 3.3 V DC"
+
+[[off_board]]
+section = "Moisture inputs"
+signal = "PROBE_2"
+to = "Four soil moisture probes"
+voltage = "up to 3.3 V DC"
+
+[[off_board]]
+section = "Moisture inputs"
+signal = "PROBE_3"
+to = "Four soil moisture probes"
+voltage = "up to 3.3 V DC"
+
+[[off_board]]
+section = "Moisture inputs"
+signal = "PROBE_4"
+to = "Four soil moisture probes"
+voltage = "up to 3.3 V DC"
+
+[[off_board]]
+section = "Tank level input"
+signal = "LEVEL"
+to = "Tank float switch"
+voltage = "3.3 V DC"
+
+[[off_board]]
+section = "Valve drivers"
+signal = "VALVE_1"
+to = "Four valves, closed when unpowered"
+voltage = "12 V DC"
+
+[[off_board]]
+section = "Valve drivers"
+signal = "VALVE_2"
+to = "Four valves, closed when unpowered"
+voltage = "12 V DC"
+
+[[off_board]]
+section = "Valve drivers"
+signal = "VALVE_3"
+to = "Four valves, closed when unpowered"
+voltage = "12 V DC"
+
+[[off_board]]
+section = "Valve drivers"
+signal = "VALVE_4"
+to = "Four valves, closed when unpowered"
+voltage = "12 V DC"
+
+[[off_board]]
+section = "Spill cutoff"
+signal = "TRAY_FLOAT"
+to = "Drip tray float switch"
+voltage = "12 V DC"
+
+[[off_board]]
+section = "Status lamp"
+signal = "LAMP"
+to = "Lamp on the enclosure lid"
+voltage = "3.3 V DC"
+
+[power]
+source = "Bought 12 V DC supply, plugged into an outlet"
+voltage = "12 V DC"
+fuse = "Plain glass fuse, rating TBD until the valves' current is measured"
+
+[[power.rail]]
+name = "+12V"
+voltage = "12 V DC"
+from = "fuse"
+feeds = ["Power supply", "Spill cutoff"]
+
+[[power.rail]]
+name = "+12V_VALVES"
+voltage = "12 V DC"
+from = "+12V"
+feeds = ["Valve drivers"]
+
+[[power.rail]]
+name = "+5V"
+voltage = "5 V DC"
+from = "+12V"
+feeds = ["Controller"]
+
+[[power.rail]]
+name = "+3V3"
+voltage = "3.3 V DC"
+from = "+5V"
+feeds = ["Moisture inputs", "Tank level input", "Status lamp"]
+
+[[output]]
+name = "Valves"
+section = "Valve drivers"
+on_power_loss = "All close: a spring shuts each valve."
+on_controller_failure = "All close: a resistor holds each driver off when the controller resets, and the watchdog resets a crashed controller."
+
+[[output]]
+name = "Lamp"
+section = "Status lamp"
+on_power_loss = "Goes dark."
+on_controller_failure = "Goes dark."

@@ -1,0 +1,76 @@
+"""The pcb-docs command."""
+
+import argparse
+import io
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+from pcb_docs.description import UnreadableDescription, load
+from pcb_docs.overview_pdf import render
+
+
+def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8")  # Names may have characters the console's code page lacks.
+    parser = argparse.ArgumentParser(prog="pcb-docs", description="Builds a board project's design documents.")
+    parser.add_argument(
+        "project", type=Path, help="the project's folder, which has the description file hardware/overview.toml"
+    )
+    return _build(parser.parse_args().project)
+
+
+def _build(project: Path) -> int:
+    if not project.is_dir():
+        return _fail([f"project folder not found: {project}"])
+    hardware = project / "hardware"
+    try:
+        overview, problems = load(hardware / "overview.toml")
+    except UnreadableDescription as error:
+        return _fail([str(error)])
+
+    pdf, layout_problems = render(overview)
+    problems += layout_problems
+    if problems:
+        return _fail(problems)
+
+    output = hardware / f"{overview.name}-overview.pdf"
+    try:
+        _replace(output, pdf)
+    except OSError as error:
+        return _fail([f"can't write {output}: {error.strerror}. If it is open in another program, close it"])
+
+    for board in overview.boards:
+        if board.drawn:
+            print(f'Board "{board.name}": the agreement check was not run, because it is not available yet.')
+        else:
+            print(f'Board "{board.name}" is marked as not drawn yet: agreement check skipped.')
+    print(f"Wrote {output}")
+    return 0
+
+
+def _fail(problems: list[str]) -> int:
+    for problem in problems:
+        print(f"Problem: {problem}", file=sys.stderr)
+    count = "1 problem" if len(problems) == 1 else f"{len(problems)} problems"
+    print(f"{count} found. No files were changed.", file=sys.stderr)
+    return 1
+
+
+def _replace(path: Path, content: bytes) -> None:
+    """Writes the whole file or, on any error, leaves the earlier one as it was."""
+    handle, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}-")
+    temporary = Path(name)
+    try:
+        with os.fdopen(handle, "wb") as file:
+            file.write(content)
+        os.replace(temporary, path)
+    except OSError:
+        temporary.unlink(missing_ok=True)
+        raise
+
+
+if __name__ == "__main__":
+    sys.exit(main())
