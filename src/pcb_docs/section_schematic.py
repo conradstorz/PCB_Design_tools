@@ -57,6 +57,8 @@ def _is_test_point(part: Part) -> bool:
 def _check_title_blocks(sheets: Iterable[Sheet], board: Board) -> list[Problem]:
     problems = []
     for sheet in sheets:
+        if not sheet.readable:
+            continue  # Already reported.
         if not sheet.version:
             text = f'its title block has no version; set "Revision" to "{board.version}" in KiCad\'s page settings'
             problems.append(_sheet_problem(text, sheet.path))
@@ -82,6 +84,8 @@ def _check_pages(pdf: bytes, sheets: Iterable[Sheet]) -> list[Problem]:
             text = f"can't tell which sheet is on page {number + 1} of the section schematic"
             problems.append(Problem(text))
             continue
+        if not sheet.readable:
+            continue  # Already reported.
         path = paths[number]
         width, height = float(page.mediabox.width), float(page.mediabox.height)
         if any(abs(side - letter) >= 1 for side, letter in zip(sorted((width, height)), LETTER, strict=True)):

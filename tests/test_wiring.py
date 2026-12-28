@@ -194,6 +194,7 @@ def test_missing_section_sheet_is_rejected(light: Path) -> None:
 
     assert 'board "cupboard-light", section "Light driver"' in messages
     assert "light-driver.kicad_sch" in messages
+    assert "1 problem found" in messages
 
 
 @needs_kicad
@@ -207,6 +208,7 @@ def test_damaged_section_sheet_is_rejected(light: Path, damage: str) -> None:
 
     assert 'board "cupboard-light", section "Light driver": KiCad can\'t read' in messages
     assert "light-driver.kicad_sch" in messages
+    assert "1 problem found" in messages
 
 
 @needs_kicad
@@ -233,6 +235,7 @@ def test_missing_sheet_inside_a_section_is_rejected(light: Path) -> None:
 
     assert 'section "Light driver"' in messages
     assert "outputs.kicad_sch" in messages
+    assert "1 problem found" in messages
 
 
 @needs_kicad

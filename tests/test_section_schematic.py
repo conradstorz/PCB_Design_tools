@@ -161,6 +161,16 @@ def test_test_point_with_another_symbol_is_still_checked(light: Path) -> None:
     assert "test point TP3: has no expected reading" in rejected(light)
 
 
+def test_test_point_with_a_connector_symbol_needs_no_wiring_facts(light: Path) -> None:
+    path = light / "hardware" / "cupboard-light" / "door-sensor.kicad_sch"
+    text = path.read_text(encoding="utf-8").replace("Connector:TestPoint", "Connector:Conn_01x01_Pin")
+    path.write_text(text.replace('(symbol "TestPoint_', '(symbol "Conn_01x01_Pin_'), encoding="utf-8")
+
+    build(light)
+
+    assert "TP3" not in (light / "hardware" / "cupboard-light-wiring.md").read_text(encoding="utf-8")
+
+
 @pytest.mark.parametrize("value", ["", "maybe"])
 def test_test_point_that_does_not_say_whether_it_is_calculated_is_rejected(light: Path, value: str) -> None:
     edit_sheet(light, "door-sensor", '"Calculated" "yes"', f'"Calculated" "{value}"')
@@ -211,6 +221,14 @@ def test_variables_kicad_does_not_know_are_rejected(light: Path) -> None:
     assert 'section "Door sensor": its title block\'s date has a variable that KiCad doesn\'t know, "${ISSUED}"' in messages
     assert 'test point TP2: its expected reading has a variable that KiCad doesn\'t know, "${READING}"' in messages
     assert "2 problems found" in messages
+
+
+def test_reading_from_a_project_variable_is_accepted(light: Path) -> None:
+    project = light / "hardware" / "cupboard-light" / "cupboard-light.kicad_pro"
+    replace_once(project, '"meta"', '"text_variables": {"READING": "0 V"},\n  "meta"')
+    edit_sheet(light, "power-input", '"Expected Reading" "0 V"', '"Expected Reading" "${READING}"')
+
+    assert squash("Expected Reading: 0 V") in build_schematic(light).pages[1]
 
 
 def test_version_from_a_project_variable_is_accepted(light: Path) -> None:

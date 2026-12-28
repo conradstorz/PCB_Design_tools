@@ -66,7 +66,7 @@ def _mistakes(pin: str, net: Net | None, facts: dict[str, str]) -> Iterator[str]
 
 def _is_connector(part: Part) -> bool:
     """Accepts any sign of a connector, because one that is overlooked would be missing without notice."""
-    if part.symbol.startswith("TestPoint"):  # KiCad keeps these among its connectors.
+    if part.symbol.startswith("TestPoint") or re.match(r"TP\d", part.ref):  # KiCad keeps these among its connectors.
         return False
     return (
         re.match(r"(?:J|P|X|CN|CON|TB)\d", part.ref) is not None
