@@ -34,23 +34,18 @@ def read_wiring(parts: Iterable[Part]) -> tuple[list[Row], list[Problem]]:
     nets = {net for part in connectors for net in part.nets.values() if net}
     uses = Counter(net.signal for net in nets)  # Different sheets can use the same label for different nets.
     for part in connectors:
-        connector = f"connector {part.ref}" if part.section else f"top sheet, connector {part.ref}"
+        connector = part.described_as("connector")
         for name in part.fields:
             field = PIN_FIELD.fullmatch(name)
             if field and field[1] not in part.nets:
                 problems.append(Problem(f'has a field "{name}" but no pin {field[1]}', part.section, connector))
         for pin in sorted(part.nets, key=_numeric_order):
             net = part.nets[pin]
-            facts = {fact: _fact(part, pin, fact) for fact in FACTS}
+            facts = {fact: part.text(f"Pin {pin} {fact}") for fact in FACTS}
             signal = "" if net is None else net.signal if uses[net.signal] == 1 else net.full_name
             rows.append(Row(part.ref, pin, signal, *facts.values()))
             problems += [Problem(text, part.section, f"{connector}, pin {pin}") for text in _mistakes(pin, net, facts)]
     return rows, problems
-
-
-def _fact(part: Part, pin: str, fact: str) -> str:
-    text = " ".join(part.fields.get(f"Pin {pin} {fact}", "").split())
-    return "" if text == "~" else text  # KiCad's own mark for an empty field.
 
 
 def _mistakes(pin: str, net: Net | None, facts: dict[str, str]) -> Iterator[str]:
@@ -71,7 +66,7 @@ def _mistakes(pin: str, net: Net | None, facts: dict[str, str]) -> Iterator[str]
 
 def _is_connector(part: Part) -> bool:
     """Accepts any sign of a connector, because one that is overlooked would be missing without notice."""
-    if part.symbol.startswith("TestPoint"):  # KiCad keeps these among its connectors.
+    if part.symbol.startswith("TestPoint") or re.match(r"TP\d", part.ref):  # KiCad keeps these among its connectors.
         return False
     return (
         re.match(r"(?:J|P|X|CN|CON|TB)\d", part.ref) is not None

@@ -1,7 +1,8 @@
 # Overview description file for a project whose board is drawn.
-# pcb-docs reads this file and the schematic, and writes cupboard-light-overview.pdf and
-# cupboard-light-wiring.md beside this file. The workshop-fan example explains each entry,
-# and docs/schematic-fields.md explains the fields that the schematic needs.
+# pcb-docs reads this file and the schematic, writes cupboard-light-overview.pdf and
+# cupboard-light-wiring.md beside this file, and writes cupboard-light-schematic.pdf beside the
+# schematic. The workshop-fan example explains each entry, and docs/schematic-fields.md explains
+# what the schematic needs.
 
 name = "cupboard-light"
 
