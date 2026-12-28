@@ -1,6 +1,6 @@
 # Schematic fields
 
-`pcb-docs` reads wiring facts from custom fields on the schematic's symbols. The names must match exactly, including capitals. `examples/cupboard-light` uses all of them.
+`pcb-docs` reads wiring facts and expected readings from custom fields on the schematic's symbols. The names must match exactly, including capitals. `examples/cupboard-light` uses all of them.
 
 ## Connectors
 
@@ -25,4 +25,19 @@ A part counts as a connector if its reference is J, P, X, CN, CON or TB and a nu
 | `Expected Reading` | What a meter should show | `6 V DC door open, 0 V door closed` |
 | `Calculated` | `yes` if the reading was calculated, otherwise `no` | `yes` |
 
-`pcb-docs` doesn't check the test point fields yet.
+Both fields are needed on every test point. A part counts as a test point if its symbol's name starts with `TestPoint`, if its reference is TP and a number, or if it has an `Expected Reading` field.
+
+## What the section schematic shows
+
+`<board>-schematic.pdf` is KiCad's own export, so it shows only what the sheets show. The build can't tell whether a field is visible, so check these yourself:
+
+- Make the fields above visible on the sheet. Show the names of the test point fields too, so that the page reads `Calculated: yes`.
+- Beside each section link's label, write the section it goes to or comes from, such as `to Light driver`.
+
+## Every sheet
+
+The build stops if a sheet, including the top sheet, breaks one of these rules. Set all three in KiCad's page settings:
+
+- The paper is US Letter, in either direction.
+- The title block's revision is the board's version in `overview.toml`, such as `V1`.
+- The title block has a date.

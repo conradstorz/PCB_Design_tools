@@ -1,12 +1,26 @@
 """Runs the pcb-docs command on copies of the example and test projects."""
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
 
+import pdfplumber
+import pytest
+
 REPO = Path(__file__).parent.parent
 EXAMPLES = REPO / "examples"
 PROJECTS = REPO / "tests" / "projects"
+
+
+def kicad_is_installed() -> bool:
+    """Looks without pcb-docs' own search, so that a fault in that search fails tests, not skips them."""
+    folders = (Path(os.environ.get("LOCALAPPDATA", "."), "Programs"), Path(os.environ.get("PROGRAMFILES", ".")))
+    installed = any((folder / "KiCad/10.0/bin/kicad-cli.exe").is_file() for folder in folders)
+    return installed or shutil.which("kicad-cli") is not None
+
+
+needs_kicad = pytest.mark.skipif(not kicad_is_installed(), reason="KiCad 10 isn't installed")
 
 
 def copy_project(source: Path, tmp_path: Path) -> Path:
@@ -39,3 +53,26 @@ def replace_once(path: Path, old: str, new: str) -> None:
     text = path.read_text(encoding="utf-8")
     assert text.count(old) == 1, f"{old!r} must appear exactly once in {path.name}"
     path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+def edit_sheet(project: Path, sheet: str, old: str, new: str) -> None:
+    """Changes one place in one of the cupboard light's schematic files."""
+    replace_once(project / "hardware" / "cupboard-light" / f"{sheet}.kicad_sch", old, new)
+
+
+class PdfPages:
+    """What a reader sees in a PDF."""
+
+    def __init__(self, path: Path) -> None:
+        with pdfplumber.open(path) as pdf:
+            self.page_sizes = [(page.width, page.height) for page in pdf.pages]
+            # In drawing order, so that a wrapped label stays together whatever is printed beside it.
+            self.pages = [squash("".join(char["text"] for char in page.chars)) for page in pdf.pages]
+            self.fonts = {
+                (char["fontname"].split("+")[-1], char["size"]) for page in pdf.pages for char in page.chars
+            }
+
+
+def squash(text: str) -> str:
+    """Drops white space, because where text wraps isn't part of what a test checks."""
+    return "".join(text.split())

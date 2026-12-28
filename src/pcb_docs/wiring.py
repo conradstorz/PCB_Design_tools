@@ -41,16 +41,11 @@ def read_wiring(parts: Iterable[Part]) -> tuple[list[Row], list[Problem]]:
                 problems.append(Problem(f'has a field "{name}" but no pin {field[1]}', part.section, connector))
         for pin in sorted(part.nets, key=_numeric_order):
             net = part.nets[pin]
-            facts = {fact: _fact(part, pin, fact) for fact in FACTS}
+            facts = {fact: part.text(f"Pin {pin} {fact}") for fact in FACTS}
             signal = "" if net is None else net.signal if uses[net.signal] == 1 else net.full_name
             rows.append(Row(part.ref, pin, signal, *facts.values()))
             problems += [Problem(text, part.section, f"{connector}, pin {pin}") for text in _mistakes(pin, net, facts)]
     return rows, problems
-
-
-def _fact(part: Part, pin: str, fact: str) -> str:
-    text = " ".join(part.fields.get(f"Pin {pin} {fact}", "").split())
-    return "" if text == "~" else text  # KiCad's own mark for an empty field.
 
 
 def _mistakes(pin: str, net: Net | None, facts: dict[str, str]) -> Iterator[str]:

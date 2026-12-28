@@ -3,7 +3,10 @@ name = "pcb-docs"
 version = "0.1.0"
 description = "Builds the design documents for a hand-built circuit board project"
 requires-python = ">=3.11"
-dependencies = ["reportlab>=4.2"]
+dependencies = [
+    "pypdf>=5",
+    "reportlab>=4.2",
+]
 
 [project.scripts]
 pcb-docs = "pcb_docs.cli:main"

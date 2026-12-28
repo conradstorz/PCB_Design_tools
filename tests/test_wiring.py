@@ -2,22 +2,11 @@
 
 import os
 import re
-import shutil
 from datetime import date
 from pathlib import Path
 
 import pytest
-from command import EXAMPLES, PROJECTS, copy_project, pcb_docs, rejected, replace_once, snapshot
-
-
-def kicad_is_installed() -> bool:
-    """Looks without pcb-docs' own search, so that a fault in that search fails tests, not skips them."""
-    folders = (Path(os.environ.get("LOCALAPPDATA", "."), "Programs"), Path(os.environ.get("PROGRAMFILES", ".")))
-    installed = any((folder / "KiCad/10.0/bin/kicad-cli.exe").is_file() for folder in folders)
-    return installed or shutil.which("kicad-cli") is not None
-
-
-needs_kicad = pytest.mark.skipif(not kicad_is_installed(), reason="KiCad 10 isn't installed")
+from command import EXAMPLES, PROJECTS, copy_project, edit_sheet, needs_kicad, pcb_docs, rejected, replace_once, snapshot
 
 
 @pytest.fixture
@@ -84,11 +73,11 @@ def test_a_successful_build_adds_only_its_outputs(light: Path) -> None:
     wiring_rows(light)
 
     added = snapshot(light).keys() - before.keys()
-    assert {path.name for path in added} == {"cupboard-light-overview.pdf", "cupboard-light-wiring.md"}
-
-
-def edit_sheet(project: Path, sheet: str, old: str, new: str) -> None:
-    replace_once(project / "hardware" / "cupboard-light" / f"{sheet}.kicad_sch", old, new)
+    assert {path.name for path in added} == {
+        "cupboard-light-overview.pdf",
+        "cupboard-light-wiring.md",
+        "cupboard-light-schematic.pdf",
+    }
 
 
 @needs_kicad
@@ -291,7 +280,7 @@ def test_schematic_kicad_cannot_read_is_reported_with_other_mistakes(light: Path
 
 
 @needs_kicad
-def test_failed_build_leaves_both_earlier_outputs_unchanged(light: Path) -> None:
+def test_failed_build_leaves_all_earlier_outputs_unchanged(light: Path) -> None:
     wiring_rows(light)
     replace_once(light / "hardware" / "overview.toml", "It needs no controller.", "It has no controller.")
     edit_sheet(light, "power-input", '"Pin 1 Wire Color" "cable\'s own"', '"Pin 1 Wire Color" ""')
@@ -300,9 +289,12 @@ def test_failed_build_leaves_both_earlier_outputs_unchanged(light: Path) -> None
 
 
 @needs_kicad
-@pytest.mark.parametrize("blocked", ["cupboard-light-overview.pdf", "cupboard-light-wiring.md"])
+@pytest.mark.parametrize(
+    "blocked",
+    ["cupboard-light-overview.pdf", "cupboard-light-wiring.md", "cupboard-light/cupboard-light-schematic.pdf"],
+)
 @pytest.mark.parametrize("built_before", [True, False])
-def test_when_one_output_cannot_be_replaced_neither_is(light: Path, blocked: str, built_before: bool) -> None:
+def test_when_one_output_cannot_be_replaced_none_is(light: Path, blocked: str, built_before: bool) -> None:
     if built_before:
         wiring_rows(light)
         (light / "hardware" / blocked).unlink()
@@ -310,7 +302,7 @@ def test_when_one_output_cannot_be_replaced_neither_is(light: Path, blocked: str
         edit_sheet(light, "power-input", '"Pin 1 Destination" "12 V DC supply +"', '"Pin 1 Destination" "Supply +"')
     (light / "hardware" / blocked).mkdir()
 
-    assert blocked in rejected(light)
+    assert Path(blocked).name in rejected(light)
 
 
 @pytest.fixture

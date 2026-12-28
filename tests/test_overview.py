@@ -3,9 +3,9 @@
 from datetime import date
 from pathlib import Path
 
-import pdfplumber
 import pytest
-from command import EXAMPLES, PROJECTS, copy_project, pcb_docs, rejected, replace_once, snapshot
+from command import EXAMPLES, PROJECTS, PdfPages, copy_project, pcb_docs, rejected, replace_once, snapshot, squash
+
 
 @pytest.fixture
 def fan(tmp_path: Path) -> Path:
@@ -24,35 +24,17 @@ def test_undrawn_board_gets_an_overview_and_a_notice(fan: Path) -> None:
     assert "agreement check skipped" in result.stdout
 
 
-class OverviewPdf:
-    """What a reader sees in an overview PDF."""
-
-    def __init__(self, path: Path) -> None:
-        with pdfplumber.open(path) as pdf:
-            self.page_sizes = [(page.width, page.height) for page in pdf.pages]
-            # In drawing order, so that a wrapped label stays together whatever is printed beside it.
-            self.pages = [squash("".join(char["text"] for char in page.chars)) for page in pdf.pages]
-            self.fonts = {
-                (char["fontname"].split("+")[-1], char["size"]) for page in pdf.pages for char in page.chars
-            }
-
-
-def squash(text: str) -> str:
-    """Drops white space, because where text wraps isn't part of what a test checks."""
-    return "".join(text.split())
-
-
 @pytest.fixture
 def today() -> str:
     """The build date the PDFs must show. Tests that straddle midnight would see the next day."""
     return date.today().isoformat()
 
 
-def build_overview(project: Path) -> OverviewPdf:
+def build_overview(project: Path) -> PdfPages:
     result = pcb_docs(project)
     assert result.returncode == 0, result.stderr
     (path,) = (project / "hardware").glob("*-overview.pdf")
-    return OverviewPdf(path)
+    return PdfPages(path)
 
 
 def test_overview_opens_with_the_purpose_on_us_letter_with_version_and_build_date(fan: Path, today: str) -> None:

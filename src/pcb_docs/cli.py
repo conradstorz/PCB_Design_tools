@@ -8,9 +8,9 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
-from pcb_docs import overview_pdf, wiring
+from pcb_docs import overview_pdf, section_schematic, wiring
 from pcb_docs.description import UnreadableDescription, load
-from pcb_docs.kicad import KicadNotFound, find_kicad, read_schematic
+from pcb_docs.kicad import KicadNotFound, export_pdf, find_kicad, read_schematic
 
 
 def main() -> int:
@@ -40,16 +40,26 @@ def _build(project: Path) -> int:
     # A missing schematic is already reported.
     drawn = [board for board in overview.boards if board.drawn and (hardware / board.schematic).is_file()]
     boards_wiring = []
+    schematic_pdfs = {}
     try:
         kicad = find_kicad() if drawn else Path()
     except KicadNotFound as error:
         problems.append(str(error))
     else:
         for board in drawn:
-            parts, schematic_problems = read_schematic(kicad, hardware / board.schematic)
-            rows, wiring_problems = wiring.read_wiring(parts)
-            boards_wiring.append((board, rows))
-            problems += [problem.describe(board) for problem in schematic_problems + wiring_problems]
+            path = hardware / board.schematic
+            schematic, board_problems = read_schematic(kicad, path)
+            if schematic:
+                rows, wiring_problems = wiring.read_wiring(schematic.parts)
+                boards_wiring.append((board, rows))
+                schematic_pdf, pdf_problems = export_pdf(kicad, path)
+                schematic_pdfs[path.with_name(f"{board.name}-schematic.pdf")] = schematic_pdf
+                board_problems += wiring_problems + pdf_problems
+                board_problems += section_schematic.check_test_points(schematic.parts)
+                board_problems += section_schematic.check_title_blocks(schematic.sheets, board)
+                if schematic_pdf:
+                    board_problems += section_schematic.check_page_sizes(schematic_pdf)
+            problems += [problem.describe(board) for problem in board_problems]
     if problems:
         return _fail(problems)
 
@@ -57,6 +67,7 @@ def _build(project: Path) -> int:
     if drawn:
         table = wiring.render(overview.name, boards_wiring, built)
         outputs[hardware / f"{overview.name}-wiring.md"] = table.encode()
+        outputs |= schematic_pdfs
     try:
         _replace_all(outputs)
     except CantReplace as error:
@@ -66,7 +77,10 @@ def _build(project: Path) -> int:
         if board.drawn:
             print(f'Board "{board.name}": the agreement check was not run, because it is not available yet.')
         else:
-            print(f'Board "{board.name}" is marked as not drawn yet: agreement check skipped, no wiring table made.')
+            print(
+                f'Board "{board.name}" is marked as not drawn yet: agreement check skipped, '
+                "no wiring table or section schematic made."
+            )
     for output in outputs:
         print(f"Wrote {output}")
     return 0
