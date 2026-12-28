@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 from pcb_docs.kicad import FLOATING, Net, Part, Schematic
-from pcb_docs.model import Board, OffBoardConnection, Overview, Problem
+from pcb_docs.model import Board, OffBoardConnection, Overview, Problem, goes_to
 from pcb_docs.wiring import is_connector
 
 CONTINUED = re.compile(r"(.+) \(\d+\)")  # The name of a sheet that continues a section, such as "Light driver (2)".
@@ -17,8 +17,6 @@ CONTINUED = re.compile(r"(.+) \(\d+\)")  # The name of a sheet that continues a 
 
 def check(overview: Overview, board: Board, schematic: Schematic) -> list[Problem]:
     return _Comparison(overview, board, schematic).problems()
-
-DETAILS = re.compile(r"\s*[+\-−–]?\s*(,.*)?")  # What a pin's destination can add to the far end's name.
 
 
 @dataclass(frozen=True)
@@ -33,11 +31,7 @@ class _Pin:
     destination: str
 
     def goes_to(self, far_end: str) -> bool:
-        """Accepts "LED strip +" and "LED strip, wire 1" for "LED strip", but not "LED strip 2"."""
-        if not self.destination or not far_end:
-            return True
-        details = self.destination.removeprefix(far_end)
-        return details != self.destination and DETAILS.fullmatch(details) is not None
+        return not self.destination or not far_end or goes_to(self.destination, far_end)
 
     def could_be(self, connection: OffBoardConnection) -> bool:
         return (
@@ -51,6 +45,14 @@ class _Comparison:
     def __init__(self, overview: Overview, board: Board, schematic: Schematic) -> None:
         self._overview = overview
         self._schematic = schematic
+        # To one board, a board link is an off-board connection whose far end is the other board.
+        self._board_links = {
+            OffBoardConnection(here, link.signal, overview.board_of(there), "")
+            for link in overview.board_links
+            for here, there in ((link.source, link.target), (link.target, link.source))
+        }
+        self._off_board = list(dict.fromkeys((*overview.off_board, *sorted(self._board_links, key=str))))
+        self._other_boards = [other.name for other in overview.boards if other.name != board.name]
         boards = {known.name for known in overview.boards}
         self._described = [section.name for section in overview.sections if section.board == board.name]
         # A section on an unknown board may belong to this one.
@@ -154,7 +156,7 @@ class _Comparison:
         problems = []
         confirmed: set[OffBoardConnection] = set()
         for pin in self._off_board_pins():
-            matches = [connection for connection in self._overview.off_board if pin.could_be(connection)]
+            matches = [connection for connection in self._off_board if pin.could_be(connection)]
             if pin.signal and pin.destination:
                 # A pin that goes to "Fan, left" isn't also the one that goes to "Fan", if both are listed.
                 longest = max((len(match.far_end) for match in matches), default=0)
@@ -167,9 +169,10 @@ class _Comparison:
             Problem(
                 "is in overview.toml, but no connector in the section has it",
                 connection.section,
-                f"off-board connection {_connection(connection.signal, connection.far_end)}",
+                f"{kind} {_connection(connection.signal, connection.far_end)}",
             )
-            for connection in self._overview.off_board
+            for connection in self._off_board
+            for kind in ("board link" if connection in self._board_links else "off-board connection",)
             if connection.section in self._described
             and connection.section not in self._unreadable
             and connection not in confirmed
@@ -187,11 +190,13 @@ class _Comparison:
                 yield _Pin(part, number, sheet, self._section(sheet), signal, destination)
 
     def _not_in_overview(self, pin: _Pin) -> str:
-        text = f"its off-board connection {_connection(pin.signal, pin.destination)} isn't in overview.toml"
+        to_board = any(goes_to(pin.destination, name) for name in self._other_boards)
+        kind = "board link" if to_board else "off-board connection"
+        text = f"its {kind} {_connection(pin.signal, pin.destination)} isn't in overview.toml"
         others = [
             f'"{connection.far_end}"'
-            for connection in self._overview.off_board
-            if (connection.section, connection.signal) == (pin.section, pin.signal)
+            for connection in self._off_board
+            if connection.far_end and (connection.section, connection.signal) == (pin.section, pin.signal)
         ]
         if others:
             text += (

@@ -1,6 +1,7 @@
 """Draws one board's block diagram.
 
-Sections stand in one column. Off-board connections run to boxes on the left. Section links leave
+Sections stand in one column. Off-board connections run to boxes on the left, which are shaded if they are
+sections of another board. Section links leave
 on the right, each on its own line under its own label, and meet in vertical lanes beyond the
 labels, so no line can pass through text. Signals that join the same two ends share a line.
 
@@ -40,6 +41,7 @@ GAP = 10.0
 ARROW = 3.0
 
 BOARD_FILL = HexColor("#f1f3f5")
+OTHER_BOARD_FILL = HexColor("#d5dce3")  # Dark enough to tell from white on paper.
 
 
 @dataclass
@@ -48,6 +50,7 @@ class _Row:
 
     lines: list[str]
     line_y: float = 0.0
+    direction: int = 0  # Of the signal on a board link: 1 into the section, -1 out of it, 0 not shown.
 
     @property
     def height(self) -> float:
@@ -62,6 +65,7 @@ class _Row:
 class _FarEnd:
     lines: list[str]
     rows: list[_Row]
+    on_board: bool = False  # The box is a section of another board.
     top: float = 0.0
     bottom: float = 0.0
 
@@ -130,6 +134,9 @@ def problems_in_undrawn_names(overview: Overview, width: float) -> list[str]:
     for link in overview.links:
         if not {link.source, link.target} <= shown:
             problems += _too_long(link.signal, widest_link_label, f'section link "{link.signal}"')
+    for board_link in overview.board_links:
+        if not {board_link.source, board_link.target} <= shown:
+            problems += _too_long(board_link.signal, OFF_BOARD_LABEL_WIDTH, f'board link "{board_link.signal}"')
     for connection in overview.off_board:
         if connection.section not in shown:
             item = f'off-board connection "{connection.signal}"'
@@ -139,7 +146,7 @@ def problems_in_undrawn_names(overview: Overview, width: float) -> list[str]:
 
 
 class BoardDiagram(Flowable):
-    """One board's sections, section links and off-board connections.
+    """One board's sections, section links, board links and off-board connections.
 
     Text that can't be drawn at its fixed size is described in problems.
     """
@@ -187,9 +194,32 @@ class BoardDiagram(Flowable):
         return _SectionBox(
             self._wrap(section.name, SECTION_TEXT_WIDTH, item, BOLD),
             self._wrap(section.does, SECTION_TEXT_WIDTH, item),
-            list(far_ends.values()),
+            [*far_ends.values(), *self._other_boards(section, overview)],
             link_rows,
         )
+
+    def _other_boards(self, section: Section, overview: Overview) -> list[_FarEnd]:
+        """Makes a box for each section of another board that the section has board links to."""
+        signals: dict[tuple[str, str, int], list[str]] = {}
+        for link in overview.board_links:
+            if section.name not in (link.source, link.target):
+                continue
+            inward = link.target == section.name
+            other = link.source if inward else link.target
+            if overview.board_of(other):
+                direction = 0 if link.signal == "GND" else 1 if inward else -1
+                signals.setdefault((other, link.voltage, direction), []).append(link.signal)
+        boxes: dict[str, _FarEnd] = {}
+        for (other, voltage, direction), names in signals.items():
+            board = overview.board_of(other)
+            if other not in boxes:
+                self._check(board, FAR_END_WIDTH, f'board "{board}"')
+                lines = _split_lines(f"Board: {board}", FAR_END_WIDTH)
+                boxes[other] = _FarEnd(lines + self._wrap(other, FAR_END_WIDTH, f'section "{other}"'), [], True)
+            text = ", ".join(names) + (f" ({voltage})" if voltage else "")
+            label = self._wrap(text, OFF_BOARD_LABEL_WIDTH, f'board link "{", ".join(names)}"')
+            boxes[other].rows.append(_Row(label, direction=direction))
+        return list(boxes.values())
 
     def _link_rows(self, board: Board, sections: list[Section], overview: Overview) -> dict[str, list[_Row]]:
         """Makes the labels at both ends of each section link, and gives each link a lane."""
@@ -303,11 +333,15 @@ class BoardDiagram(Flowable):
             does_top = box.top + PAD + len(box.name_lines) * LEADING
             self._text(box.does_lines, SECTION_LEFT + PAD, does_top)
             for far_end in box.far_ends:
-                self._box(0, far_end.top, FAR_END_RIGHT, far_end.bottom, white)
+                fill = OTHER_BOARD_FILL if far_end.on_board else white
+                self._box(0, far_end.top, FAR_END_RIGHT, far_end.bottom, fill)
                 self._text(far_end.lines, PAD, far_end.top + PAD)
                 for row in far_end.rows:
                     self._label(row, FAR_END_RIGHT + 4)
                     self._line(FAR_END_RIGHT, row.line_y, SECTION_LEFT, row.line_y)
+                    if row.direction:
+                        tip_x = SECTION_LEFT if row.direction > 0 else FAR_END_RIGHT
+                        self._arrowhead(tip_x, row.line_y, row.direction)
             for row in box.link_rows:
                 self._label(row, SECTION_RIGHT + 5)
         for path in self._paths:
@@ -343,10 +377,12 @@ class BoardDiagram(Flowable):
     def _line(self, x1: float, y1: float, x2: float, y2: float) -> None:
         self.canv.line(x1, self._y(y1), x2, self._y(y2))
 
-    def _arrowhead(self, tip_x: float, y: float) -> None:
+    def _arrowhead(self, tip_x: float, y: float, direction: int = -1) -> None:
+        """Points right if the direction is 1, and left if it is -1."""
+        back_x = tip_x - direction * 2 * ARROW
         path = self.canv.beginPath()
         path.moveTo(tip_x, self._y(y))
-        path.lineTo(tip_x + 2 * ARROW, self._y(y) + ARROW)
-        path.lineTo(tip_x + 2 * ARROW, self._y(y) - ARROW)
+        path.lineTo(back_x, self._y(y) + ARROW)
+        path.lineTo(back_x, self._y(y) - ARROW)
         path.close()
         self.canv.drawPath(path, stroke=0, fill=1)

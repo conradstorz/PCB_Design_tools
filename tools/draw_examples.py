@@ -458,6 +458,133 @@ def cupboard_light() -> Board:
     return board
 
 
+def desk() -> Board:
+    """The board with the button in the correct two-board example."""
+    board = Board(
+        REPO / "examples/desk-bell/hardware/desk",
+        "The button at the front desk. It gets its power from the buzzer board.\n"
+        "+12V and GND go to every section and aren't drawn here.\n"
+        "An example for pcb-docs, not a proven design: check every part's datasheet before building it.",
+    )
+
+    explanation = "SW1 connects PRESSED to +12V while it is held down. The buzzer board pulls PRESSED low otherwise."
+    button = board.section("Button", (30.48, 60.96), explanation, {"PRESSED": ("output", "right", 15.24)})
+    cable = {
+        1: ("12 V DC", "red", "buzzer, J2 pin 1"),
+        2: ("0 to 12 V DC", "white", "buzzer, J2 pin 2"),
+        3: ("0 V", "black", "buzzer, J2 pin 3"),
+    }
+    j1 = button.connector("J1", "Connector:Screw_Terminal_01x03", "TO BUZZER", (101.6, 71.12), terminal(3), cable)
+    supply = j1["1"][1]
+    button.wire(j1["1"], (124.46, supply), (144.78, supply), (165.1, supply))
+    button.power("+12V", (124.46, supply))
+    button.power_flag((144.78, supply))
+    button.test_point("TP1", "+12V", (165.1, supply), "12 V DC", calculated=False)
+    button.wire(j1["2"], (116.84, j1["2"][1]), (116.84, 121.92), (170.18, 121.92), (170.18, 106.68))
+    switch = "Button_Switch_THT:SW_PUSH_6mm"
+    sw1 = button.part("SW1", "Switch:SW_Push", "PRESS", (152.4, 106.68), 0, switch, None, (-4, -8), (-4, -5.5))
+    button.power("+12V", (137.16, 106.68))
+    button.wire((137.16, 106.68), sw1["1"])
+    button.wire(sw1["2"], (170.18, 106.68), (177.8, 106.68), (236.22, 106.68))
+    button.test_point("TP2", "PRESSED", (177.8, 106.68), "12 V DC pressed, 0 V released", calculated=True)
+    button.link("PRESSED", "output", (236.22, 106.68), "right")
+    button.text((226.06, 109.68), "to Press light")
+    button.wire(j1["3"], (111.76, j1["3"][1]), (111.76, 142.24), (137.16, 142.24), (165.1, 142.24))
+    button.power("GND", (111.76, 142.24))
+    button.power_flag((137.16, 142.24))
+    button.test_point("TP3", "GND", (165.1, 142.24), "0 V", calculated=False)
+
+    explanation = "D1 is lit while the button is held down. R1 sets its current to about 10 mA."
+    light = board.section("Press light", (106.68, 60.96), explanation, {"PRESSED": ("input", "left", 15.24)})
+    r1 = light.part("R1", "Device:R", "1k", (132.08, 88.9), 0, RESISTOR)
+    led = "LED_THT:LED_D5.0mm"
+    d1 = light.part("D1", "Device:LED", "green", (132.08, 104.14), 90, led, None, (12, -1.5), (12, 1.5))
+    light.link("PRESSED", "input", (81.28, 76.2), "left")
+    light.text((60.96, 79.2), "from Button")
+    light.wire((81.28, 76.2), (132.08, 76.2), r1["1"])
+    light.wire(r1["2"], d1["2"])
+    light.wire(d1["1"], (132.08, 116.84))
+    light.power("GND", (132.08, 116.84))
+
+    board.top.wire((81.28, 76.2), (106.68, 76.2))
+    board.top.label("PRESSED", (83.82, 76.2))
+    return board
+
+
+def buzzer() -> Board:
+    """The board with the buzzer in the correct two-board example."""
+    board = Board(
+        REPO / "examples/desk-bell/hardware/buzzer",
+        "Sounds a buzzer in the back room while the button on the desk board is held down.\n"
+        "+12V and GND go to every section and aren't drawn here.\n"
+        "An example for pcb-docs, not a proven design: check every part's datasheet before building it.",
+    )
+
+    power = board.section(
+        "Power input",
+        (30.48, 60.96),
+        "Fuses the 12 V input. F1 protects the wiring if anything on either board or in the cable shorts.\n"
+        "WARNING: J1 has no protection against swapped wires. Check its polarity before connecting it.",
+        {},
+    )
+    supply = {1: ("12 V DC", CABLE, "12 V DC supply +"), 2: ("0 V", CABLE, "12 V DC supply -")}
+    j1 = power.connector("J1", "Connector:Screw_Terminal_01x02", "12 V IN", (101.6, 76.2), terminal(2), supply)
+    f1 = power.part("F1", "Device:Fuse", "0.1 A glass", (137.16, 76.2), 90, FUSE, None, (9, -6), (9, -3.5))
+    left, right = sorted(f1.values())
+    power.wire(j1["1"], left)
+    power.label("12V_IN", (111.76, 76.2))
+    power.wire(right, (157.48, 76.2), (177.8, 76.2), (203.2, 76.2))
+    power.power("+12V", (157.48, 76.2))
+    power.power_flag((177.8, 76.2))
+    power.test_point("TP1", "+12V", (203.2, 76.2), "12 V DC", calculated=False)
+    power.wire(j1["2"], (111.76, 78.74), (111.76, 109.22), (157.48, 109.22), (177.8, 109.22), (203.2, 109.22))
+    power.power("GND", (111.76, 109.22))
+    power.power_flag((177.8, 109.22))
+    power.test_point("TP2", "GND", (203.2, 109.22), "0 V", calculated=False)
+
+    driver = board.section(
+        "Buzzer driver",
+        (106.68, 60.96),
+        "Q1 connects the buzzer to GND while PRESSED is high. R1 and R2 halve 12 V, so its gate gets 6 V.\n"
+        "R2 also holds Q1 off when the button is released or the desk board isn't connected.",
+        {},
+    )
+    cable = {
+        1: ("12 V DC", "red", "desk, J1 pin 1"),
+        2: ("0 to 12 V DC", "white", "desk, J1 pin 2"),
+        3: ("0 V", "black", "desk, J1 pin 3"),
+    }
+    j2 = driver.connector("J2", "Connector:Screw_Terminal_01x03", "TO DESK", (101.6, 71.12), terminal(3), cable)
+    driver.wire(j2["1"], (124.46, j2["1"][1]))
+    driver.power("+12V", (124.46, j2["1"][1]))
+    driver.wire(j2["3"], (111.76, j2["3"][1]), (111.76, 134.62))
+    driver.power("GND", (111.76, 134.62))
+    gate = 106.68
+    r1 = driver.part("R1", "Device:R", "10k", (139.7, gate), 90, RESISTOR, None, (3, -5), (3, -2.5))
+    left, right = sorted(r1.values())
+    driver.wire(j2["2"], (116.84, j2["2"][1]), (116.84, gate), left)
+    driver.label("PRESSED", (119.38, gate))
+    q1 = driver.part(
+        "Q1", "Transistor_FET:2N7000", "2N7000", (238.76, gate), 0, "Package_TO_SOT_THT:TO-92_Inline",
+        None, (8, -1.5), (8, 1.5),
+    )
+    driver.wire(right, (154.94, gate), (157.48, gate), q1["2"])
+    r2 = driver.part("R2", "Device:R", "10k", (154.94, 119.38), 0, RESISTOR)
+    driver.wire((154.94, gate), r2["1"])
+    driver.wire(r2["2"], (154.94, 134.62))
+    driver.power("GND", (154.94, 134.62))
+    driver.test_point("TP3", "GATE", (157.48, gate), "6 V DC pressed, 0 V released", calculated=True)
+    drain = q1["3"][0]
+    beeper = "Buzzer_Beeper:Buzzer_12x9.5RM7.6"
+    bz1 = driver.part("BZ1", "Device:Buzzer", "12 V", (drain + 2.54, 78.74), 0, beeper, None, (6, -1.5), (6, 1.5))
+    driver.power("+12V", (drain, 68.58))
+    driver.wire((drain, 68.58), bz1["1"])
+    driver.wire(bz1["2"], q1["3"])
+    driver.wire(q1["1"], (drain, 134.62))
+    driver.power("GND", (drain, 134.62))
+    return board
+
+
 def many_pins() -> Board:
     """A test project whose connector and pin numbers would be out of order if sorted as text."""
     board = Board(REPO / "tests/projects/many-pins/hardware/many-pins", "Joins a panel's cable to a lamp's.")
@@ -585,6 +712,6 @@ if __name__ == "__main__":
         lamp("continued-section", continued=True),
         lamp("shared-part", shared_part=True),
     )
-    for drawn in (cupboard_light(), many_pins(), *lamps):
+    for drawn in (cupboard_light(), desk(), buzzer(), many_pins(), *lamps):
         drawn.save()
         print(f"Drew {drawn.folder.relative_to(REPO)}")

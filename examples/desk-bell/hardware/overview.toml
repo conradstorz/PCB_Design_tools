@@ -1,0 +1,97 @@
+# Overview description file for a project with two boards, both drawn.
+# pcb-docs reads this file and both schematics. It writes one overview, desk-bell-overview.pdf, and
+# one wiring table, desk-bell-wiring.md, beside this file. It writes a section schematic for each
+# board beside that board's schematic. The workshop-fan example explains the entries that every
+# project has, and docs/schematic-fields.md explains what the schematics need.
+
+name = "desk-bell"
+
+purpose = """
+Calls someone from the back room to the front desk. While a visitor holds down the button on the desk, a buzzer sounds
+in the back room and a light beside the button shows that it works. A cable joins the two boards. It needs no
+controller.
+"""
+
+[[board]]
+name = "desk"
+version = "V1"
+schematic = "desk/desk.kicad_sch"
+
+[[board]]
+name = "buzzer"
+version = "V1"
+schematic = "buzzer/buzzer.kicad_sch"
+
+# Each section's name must differ from every other one in the project, also on another board.
+[[section]]
+name = "Button"
+board = "desk"
+does = "Makes PRESSED high while the button is held down."
+
+[[section]]
+name = "Press light"
+board = "desk"
+does = "Lights an LED while PRESSED is high."
+
+[[section]]
+name = "Power input"
+board = "buzzer"
+does = "Fuses the 12 V input for both boards."
+
+[[section]]
+name = "Buzzer driver"
+board = "buzzer"
+does = "Switches the buzzer. A resistor holds it off when PRESSED isn't driven."
+
+[[link]]
+signal = "PRESSED"
+from = "Button"
+to = "Press light"
+
+# One [[board_link]] for each signal between sections of two boards. Unlike section links, these
+# include GND and power rails, because each one is a wire. In the schematics, the destination of the
+# connector pin at each end starts with the other board's name, such as "buzzer, J2 pin 1".
+[[board_link]]
+signal = "+12V"
+from = "Buzzer driver"
+to = "Button"
+voltage = "12 V DC"   # Optional.
+
+[[board_link]]
+signal = "PRESSED"
+from = "Button"
+to = "Buzzer driver"
+voltage = "0 to 12 V DC"
+
+[[board_link]]
+signal = "GND"
+from = "Buzzer driver"
+to = "Button"
+
+[[off_board]]
+section = "Power input"
+signal = "12V_IN"
+to = "12 V DC supply"
+voltage = "12 V DC"
+
+[[off_board]]
+section = "Power input"
+signal = "GND"
+to = "12 V DC supply"
+
+[power]
+source = "Bought 12 V DC supply, plugged into an outlet"
+voltage = "12 V DC"
+fuse = "0.1 A glass fuse, for a buzzer of 50 mA or less"
+
+[[power.rail]]
+name = "+12V"
+voltage = "12 V DC"
+from = "fuse"
+feeds = ["Buzzer driver", "Button"]
+
+[[output]]
+name = "Buzzer"
+section = "Buzzer driver"
+on_power_loss = "Goes silent."
+on_controller_failure = "Not affected: there is no controller."

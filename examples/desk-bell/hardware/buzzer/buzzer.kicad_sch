@@ -1,0 +1,104 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "432b4ce4-78d6-52fa-9312-60a7e48ac877")
+	(paper "USLetter")
+	(title_block
+		(title "buzzer")
+		(date "2026-12-27")
+		(rev "V1")
+	)
+	(lib_symbols)
+	(text "Sounds a buzzer in the back room while the button on the desk board is held down.\n+12V and GND go to every section and aren't drawn here.\nAn example for pcb-docs, not a proven design: check every part's datasheet before building it."
+		(exclude_from_sim no)
+		(at 20 25 0)
+		(effects
+			(font
+				(size 2 2)
+			)
+			(justify left top)
+		)
+		(uuid "a13a2f2b-1c38-57b3-8639-ecc31850d1ca")
+	)
+	(sheet
+		(at 30.48 60.96)
+		(size 50.8 30.48)
+		(stroke
+			(width 0.25)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "5a15975a-be90-5516-9f5f-5342cca57949")
+		(property "Sheetname" "Power input"
+			(at 30.48 59.96 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "power-input.kicad_sch"
+			(at 30.48 92.44 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "buzzer"
+				(path "/432b4ce4-78d6-52fa-9312-60a7e48ac877"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 106.68 60.96)
+		(size 50.8 30.48)
+		(stroke
+			(width 0.25)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "df061825-6453-5abf-ae6b-265f64b90d1d")
+		(property "Sheetname" "Buzzer driver"
+			(at 106.68 59.96 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "buzzer-driver.kicad_sch"
+			(at 106.68 92.44 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "buzzer"
+				(path "/432b4ce4-78d6-52fa-9312-60a7e48ac877"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

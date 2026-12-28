@@ -354,14 +354,3 @@ def test_each_board_gets_its_own_part_of_the_diagram(fan: Path, today: str) -> N
     assert squash("Board: fan-controller V1 (not drawn yet)") in text
     assert squash("Board: display V2 (not drawn yet)") in text
     assert squash(f"fan-controller V1, display V2 · {today}") in text
-
-
-def test_link_between_boards_is_rejected_as_not_supported_yet(fan: Path) -> None:
-    edit_overview(fan, '[[section]]\nname = "Power supply"\n', SECOND_BOARD)
-    edit_overview(fan, 'to = "Fan driver"', 'to = "Readout"')
-
-    messages = rejected(fan)
-
-    assert '"FAN_ON"' in messages
-    assert "different boards" in messages
-    assert "not supported yet" in messages

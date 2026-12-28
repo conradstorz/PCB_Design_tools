@@ -8,7 +8,18 @@ from pathlib import Path
 from typing import Any
 
 from pcb_docs.fonts import missing_characters
-from pcb_docs.model import Board, OffBoardConnection, Output, Overview, PowerPath, Rail, Section, SectionLink
+from pcb_docs.model import (
+    Board,
+    BoardLink,
+    OffBoardConnection,
+    Output,
+    Overview,
+    PowerPath,
+    Rail,
+    Section,
+    SectionLink,
+    goes_to,
+)
 
 FUSE = "fuse"
 
@@ -21,8 +32,9 @@ def load(path: Path) -> tuple[Overview, list[str]]:
     """Reads the description file and lists every problem in it.
 
     The overview leaves out anything too damaged to use, so its layout can still be checked. A section
-    link or off-board connection whose section is wrong stays in it, with that section left blank, and so
-    does an off-board connection without a far end.
+    link, board link or off-board connection whose section is wrong stays in it, with that section left
+    blank, and so does an off-board connection without a far end. A connection listed as the wrong kind is
+    moved to the right one.
     """
     problems: list[str] = []
     top = _Table(_read(path), "", problems)
@@ -61,6 +73,8 @@ def load(path: Path) -> tuple[Overview, list[str]]:
 
     links = []
     link_tables = []
+    misplaced_links = []
+    misplaced_board_links = []
     for table in top.tables("link", numbered=True):
         link = SectionLink(table.text("signal"), table.reference("from", board_of), table.reference("to", board_of))
         table.reject_unknown_keys()
@@ -76,15 +90,45 @@ def load(path: Path) -> tuple[Overview, list[str]]:
         ):
             table.problem(
                 f'joins sections on different boards, "{board_of[link.source]}" and "{board_of[link.target]}"; '
-                "connections between boards are not supported yet"
+                "list it as a [[board_link]] instead"
             )
-            link = replace(link, target="")
+            misplaced_board_links.append(BoardLink(link.signal, link.source, link.target, ""))
+            continue
         links.append(link)
         link_tables.append(table)
     _reject_duplicates(
         (
             f'section link "{link.signal}" from "{link.source}" to "{link.target}"'
             for link in links
+            if link.source and link.target
+        ),
+        problems,
+    )
+
+    board_links = []
+    for table in top.tables("board_link", numbered=True):
+        board_link = BoardLink(
+            table.text("signal"),
+            table.reference("from", board_of),
+            table.reference("to", board_of),
+            table.text("voltage", required=False),
+        )
+        table.reject_unknown_keys()
+        if not board_link.signal:
+            continue
+        source_board, target_board = board_of.get(board_link.source), board_of.get(board_link.target)
+        if board_link.source and board_link.source == board_link.target:
+            table.problem(f'joins section "{board_link.source}" to itself')
+            board_link = replace(board_link, target="")
+        elif source_board in board_names and source_board == target_board:
+            table.problem(f'joins two sections of the same board, "{source_board}"; list it as a [[link]] instead')
+            misplaced_links.append(SectionLink(board_link.signal, board_link.source, board_link.target))
+            continue
+        board_links.append(board_link)
+    _reject_duplicates(
+        (
+            f'board link "{link.signal}" from "{link.source}" to "{link.target}"'
+            for link in board_links
             if link.source and link.target
         ),
         problems,
@@ -99,8 +143,14 @@ def load(path: Path) -> tuple[Overview, list[str]]:
             table.text("voltage", required=False),
         )
         table.reject_unknown_keys()
-        if connection.signal:
-            off_board.append(connection)
+        if not connection.signal:
+            continue
+        other_boards = board_names - {board_of.get(connection.section)}
+        if other_board := next((name for name in other_boards if goes_to(connection.far_end, name)), ""):
+            table.problem(f'goes to another board of this project, "{other_board}"; list it as a [[board_link]] instead')
+            misplaced_board_links.append(BoardLink(connection.signal, connection.section, "", connection.voltage))
+            continue
+        off_board.append(connection)
     _reject_duplicates(
         (
             f'off-board connection "{c.signal}" from "{c.section}" to "{c.far_end}"'
@@ -129,7 +179,15 @@ def load(path: Path) -> tuple[Overview, list[str]]:
     top.reject_unknown_keys()
 
     overview = Overview(
-        name, purpose, tuple(boards), tuple(sections), tuple(links), tuple(off_board), power, tuple(outputs)
+        name,
+        purpose,
+        tuple(boards),
+        tuple(sections),
+        (*links, *misplaced_links),
+        (*board_links, *misplaced_board_links),
+        tuple(off_board),
+        power,
+        tuple(outputs),
     )
     return overview, problems
 
@@ -303,7 +361,13 @@ class _Table:
         if not isinstance(value, list) or not all(isinstance(entry, dict) for entry in value):
             self.problems.append(f"{what} must be written as [[{what}]] tables")
             return []
-        kind = {"link": "section link", "off_board": "off-board connection", "power.rail": "rail"}.get(what, what)
+        kinds = {
+            "link": "section link",
+            "board_link": "board link",
+            "off_board": "off-board connection",
+            "power.rail": "rail",
+        }
+        kind = kinds.get(what, what)
         name_key = "signal" if numbered else "name"
         entries = []
         for number, entry in enumerate(value, start=1):

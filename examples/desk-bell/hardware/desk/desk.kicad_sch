@@ -1,0 +1,145 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "7db69756-e272-5228-9a2e-314edcc14e64")
+	(paper "USLetter")
+	(title_block
+		(title "desk")
+		(date "2026-12-27")
+		(rev "V1")
+	)
+	(lib_symbols)
+	(wire
+		(pts
+			(xy 81.28 76.2)
+			(xy 106.68 76.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c8733f19-14dc-5997-bb1f-967b92d9eb1d")
+	)
+	(text "The button at the front desk. It gets its power from the buzzer board.\n+12V and GND go to every section and aren't drawn here.\nAn example for pcb-docs, not a proven design: check every part's datasheet before building it."
+		(exclude_from_sim no)
+		(at 20 25 0)
+		(effects
+			(font
+				(size 2 2)
+			)
+			(justify left top)
+		)
+		(uuid "7bb79216-7fb5-5d4d-badb-e65d999c65f6")
+	)
+	(sheet
+		(at 30.48 60.96)
+		(size 50.8 30.48)
+		(stroke
+			(width 0.25)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "c6b1b6ba-0d9f-567f-9568-8eb268659994")
+		(property "Sheetname" "Button"
+			(at 30.48 59.96 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "button.kicad_sch"
+			(at 30.48 92.44 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left top)
+			)
+		)
+		(pin "PRESSED" output
+			(at 81.28 76.2 0)
+			(uuid "3bd3784f-34e5-510e-8665-095ef53188eb")
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "desk"
+				(path "/7db69756-e272-5228-9a2e-314edcc14e64"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 106.68 60.96)
+		(size 50.8 30.48)
+		(stroke
+			(width 0.25)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "ddbfdb26-3ef0-5e4c-b253-f9e970884dd7")
+		(property "Sheetname" "Press light"
+			(at 106.68 59.96 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "press-light.kicad_sch"
+			(at 106.68 92.44 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left top)
+			)
+		)
+		(pin "PRESSED" input
+			(at 106.68 76.2 180)
+			(uuid "bef95a09-5adf-56de-a606-da286b9e0c98")
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "desk"
+				(path "/7db69756-e272-5228-9a2e-314edcc14e64"
+					(page "3")
+				)
+			)
+		)
+	)
+	(label "PRESSED"
+		(at 83.82 76.2 0)
+		(effects
+			(font
+				(size 2 2)
+			)
+			(justify left bottom)
+		)
+		(uuid "061b8edc-08bd-50a4-81aa-3e99bd0c0d2d")
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)
