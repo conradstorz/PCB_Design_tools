@@ -9,12 +9,6 @@ import pytest
 from command import EXAMPLES, PROJECTS, copy_project, edit_sheet, needs_kicad, pcb_docs, rejected, replace_once, snapshot
 
 
-@pytest.fixture
-def light(tmp_path: Path) -> Path:
-    """The correct project with one drawn board."""
-    return copy_project(EXAMPLES / "cupboard-light", tmp_path)
-
-
 def wiring_rows(project: Path) -> list[list[str]]:
     """The cells of each row of the wiring table, without its heading."""
     result = pcb_docs(project)
@@ -147,12 +141,12 @@ def test_connector_with_an_unusual_reference_is_still_listed(light: Path) -> Non
 
 @needs_kicad
 def test_characters_that_would_break_the_table_are_escaped(light: Path) -> None:
-    edit_sheet(light, "light-driver", '"LED strip -"', '"LED strip | *-*"')
+    edit_sheet(light, "light-driver", '"LED strip -"', '"LED strip, | *-*"')
 
     assert pcb_docs(light).returncode == 0
 
     text = (light / "hardware" / "cupboard-light-wiring.md").read_text(encoding="utf-8")
-    assert r"| LED strip \| \*-\* |" in text
+    assert r"| LED strip, \| \*-\* |" in text
 
 
 @needs_kicad
@@ -294,7 +288,7 @@ def test_when_one_output_cannot_be_replaced_none_is(light: Path, blocked: str, b
         wiring_rows(light)
         (light / "hardware" / blocked).unlink()
         replace_once(light / "hardware" / "overview.toml", "It needs no controller.", "It has no controller.")
-        edit_sheet(light, "power-input", '"Pin 1 Destination" "12 V DC supply +"', '"Pin 1 Destination" "12 V DC supply, red wire"')
+        edit_sheet(light, "power-input", '"12 V DC supply +"', '"12 V DC supply, red wire"')
     (light / "hardware" / blocked).mkdir()
 
     assert Path(blocked).name in rejected(light)

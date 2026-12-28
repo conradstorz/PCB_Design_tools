@@ -11,12 +11,6 @@ pytestmark = needs_kicad
 LETTER = (792, 612)
 
 
-@pytest.fixture
-def light(tmp_path: Path) -> Path:
-    """The correct project with one drawn board."""
-    return copy_project(EXAMPLES / "cupboard-light", tmp_path)
-
-
 def build(project: Path) -> Path:
     """Runs a build that must succeed, and returns the section schematic it wrote."""
     result = pcb_docs(project)

@@ -4,7 +4,18 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from command import EXAMPLES, PROJECTS, PdfPages, copy_project, pcb_docs, rejected, replace_once, snapshot, squash
+from command import (
+    EXAMPLES,
+    PROJECTS,
+    PdfPages,
+    copy_project,
+    edit_overview,
+    pcb_docs,
+    rejected,
+    replace_once,
+    snapshot,
+    squash,
+)
 
 
 @pytest.fixture
@@ -113,11 +124,6 @@ def test_signals_between_the_same_two_ends_share_a_line_and_are_all_named(tmp_pa
     assert squash("PROBE_1, PROBE_2, PROBE_3, PROBE_4 (up to 3.3 V DC)") in text
 
 
-def edit(project: Path, old: str, new: str) -> None:
-    """Changes one place in the project's description file."""
-    replace_once(project / "hardware" / "overview.toml", old, new)
-
-
 def test_overview_longer_than_two_pages_is_rejected(tmp_path: Path) -> None:
     messages = rejected(copy_project(PROJECTS / "too-long", tmp_path))
 
@@ -125,14 +131,14 @@ def test_overview_longer_than_two_pages_is_rejected(tmp_path: Path) -> None:
 
 
 def test_section_taller_than_a_page_is_rejected(fan: Path) -> None:
-    edit(fan, "Switches the fan.", "Switches the fan. " * 60)
+    edit_overview(fan, "Switches the fan.", "Switches the fan. " * 60)
 
     assert "more than two pages" in rejected(fan)
 
 
 def add_rails(project: Path, count: int) -> None:
     rail = '\n[[power.rail]]\nname = "R{}"\nvoltage = "5 V DC"\nfrom = "fuse"\nfeeds = ["Controller"]\n'
-    edit(project, "\n# One [[output]]", "".join(map(rail.format, range(count))) + "\n# One [[output]]")
+    edit_overview(project, "\n# One [[output]]", "".join(map(rail.format, range(count))) + "\n# One [[output]]")
 
 
 def test_table_too_tall_for_the_first_page_continues_on_the_second(fan: Path) -> None:
@@ -147,7 +153,7 @@ def test_table_too_tall_for_the_first_page_continues_on_the_second(fan: Path) ->
 
 def test_heading_stays_with_the_first_row_of_its_table(fan: Path) -> None:
     add_rails(fan, 25)
-    edit(fan, "Switches the fan.", "Switches the fan. " * 12)
+    edit_overview(fan, "Switches the fan.", "Switches the fan. " * 12)
 
     first, _ = build_overview(fan).pages
 
@@ -156,15 +162,15 @@ def test_heading_stays_with_the_first_row_of_its_table(fan: Path) -> None:
 
 def test_overview_that_only_fits_with_a_heading_cut_off_from_its_table_is_rejected(fan: Path) -> None:
     add_rails(fan, 22)
-    edit(fan, "Switches the fan.", "Switches the fan. " * 15)
+    edit_overview(fan, "Switches the fan.", "Switches the fan. " * 15)
 
     assert "more than two pages" in rejected(fan)
 
 
 def test_names_too_long_for_the_diagram_are_reported_with_unknown_sections(fan: Path) -> None:
-    edit(fan, '"FAN_ON"', '"' + "F" * 40 + '"')
-    edit(fan, 'to = "Fan driver"', 'to = "Fan drivr"')
-    edit(fan, 'section = "Power supply"\nsignal = "12V_IN"', 'section = "Power suply"\nsignal = "' + "P" * 40 + '"')
+    edit_overview(fan, '"FAN_ON"', '"' + "F" * 40 + '"')
+    edit_overview(fan, 'to = "Fan driver"', 'to = "Fan drivr"')
+    edit_overview(fan, 'section = "Power supply"\nsignal = "12V_IN"', 'section = "Power suply"\nsignal = "' + "P" * 40 + '"')
 
     messages = rejected(fan)
 
@@ -228,7 +234,7 @@ def test_two_mistakes_are_both_reported_in_one_run(tmp_path: Path) -> None:
 
 def test_too_long_is_reported_together_with_other_mistakes(tmp_path: Path) -> None:
     project = copy_project(PROJECTS / "too-long", tmp_path)
-    edit(project, 'to = "Lamp driver"', 'to = "Lamp drivr"')
+    edit_overview(project, 'to = "Lamp driver"', 'to = "Lamp drivr"')
 
     messages = rejected(project)
 
@@ -260,7 +266,7 @@ def test_too_long_is_reported_together_with_other_mistakes(tmp_path: Path) -> No
     ],
 )
 def test_description_mistakes_name_the_item(fan: Path, old: str, new: str, expected: list[str]) -> None:
-    edit(fan, old, new)
+    edit_overview(fan, old, new)
 
     messages = rejected(fan)
 
@@ -278,7 +284,7 @@ def test_a_project_can_say_it_has_no_outputs(fan: Path) -> None:
 
 def test_failed_build_leaves_the_earlier_overview_unchanged(fan: Path) -> None:
     build_overview(fan)
-    edit(fan, 'to = "Fan driver"', 'to = "Fan drivr"')
+    edit_overview(fan, 'to = "Fan driver"', 'to = "Fan drivr"')
 
     rejected(fan)  # Compares every file before and after.
 
@@ -311,7 +317,7 @@ def test_missing_description_file_is_reported(fan: Path) -> None:
 
 
 def test_malformed_description_file_is_reported_with_its_line(fan: Path) -> None:
-    edit(fan, 'version = "V1"', 'version = "V1')
+    edit_overview(fan, 'version = "V1"', 'version = "V1')
 
     messages = rejected(fan)
 
@@ -342,7 +348,7 @@ name = "Power supply"
 
 
 def test_each_board_gets_its_own_part_of_the_diagram(fan: Path, today: str) -> None:
-    edit(fan, '[[section]]\nname = "Power supply"\n', SECOND_BOARD)
+    edit_overview(fan, '[[section]]\nname = "Power supply"\n', SECOND_BOARD)
 
     text = "".join(build_overview(fan).pages)
 
@@ -352,8 +358,8 @@ def test_each_board_gets_its_own_part_of_the_diagram(fan: Path, today: str) -> N
 
 
 def test_link_between_boards_is_rejected_as_not_supported_yet(fan: Path) -> None:
-    edit(fan, '[[section]]\nname = "Power supply"\n', SECOND_BOARD)
-    edit(fan, 'to = "Fan driver"', 'to = "Readout"')
+    edit_overview(fan, '[[section]]\nname = "Power supply"\n', SECOND_BOARD)
+    edit_overview(fan, 'to = "Fan driver"', 'to = "Readout"')
 
     messages = rejected(fan)
 

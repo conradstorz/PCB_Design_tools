@@ -32,10 +32,10 @@ Both fields are needed on every test point. A part counts as a test point if its
 The build stops if `overview.toml` and a drawn board's schematic differ in one of these. Names must match exactly, including capitals.
 
 - **Sections:** each sheet directly below the top sheet is a section, and the sheet's name is the section's name. Sheets inside a section's sheet belong to that section. To continue a section on another sheet beside it, add a number in parentheses to its name, such as `Light driver` and `Light driver (2)`. List only `Light driver` in the overview.
-- **Parts:** put every connector, and every part with a wire, on a section's sheet and not on the top sheet.
+- **Parts:** put every connector, and every part with a signal other than power, on a section's sheet and not on the top sheet.
 - **Section links:** a net with parts in two or more sections is a section link, and its label is the signal. The direction isn't compared. If a signal joins three or more sections, list enough links to join them all; you don't need one for every pair.
 - **Power:** GND and each `[[power.rail]]` name aren't section links, so don't list them as links. If the build reports a power rail as a link, add the rail to the power path under the name it has in the schematic.
-- **Off-board connections:** each connected connector pin needs an `[[off_board]]` entry with the same section and signal, GND and power rails included. Pins with the same signal and far end share one entry. The pin's destination must be the entry's `to`, and can add details after a sign or comma: `LED strip +` and `LED strip, wire 1` both match `LED strip`, but `LED strip 2` doesn't.
+- **Off-board connections:** each connected connector pin needs an `[[off_board]]` entry with the same section and signal, GND and power rails included. Pins with the same signal and far end share one entry. The pin's destination must be the entry's `to`, and can add a `+` or `-`, a comma and details, or both: `LED strip +` and `LED strip, wire 1` match `LED strip`, but `LED strip 2` and `LED strip (left)` don't.
 
 Voltages, the power path and the outputs aren't compared.
 

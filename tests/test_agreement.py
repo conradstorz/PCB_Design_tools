@@ -4,19 +4,9 @@ import re
 from pathlib import Path
 
 import pytest
-from command import EXAMPLES, PROJECTS, copy_project, edit_sheet, needs_kicad, pcb_docs, rejected, replace_once
+from command import PROJECTS, copy_project, edit_overview, edit_sheet, needs_kicad, pcb_docs, rejected
 
 pytestmark = needs_kicad
-
-
-@pytest.fixture
-def light(tmp_path: Path) -> Path:
-    """The correct project with one drawn board."""
-    return copy_project(EXAMPLES / "cupboard-light", tmp_path)
-
-
-def edit_overview(project: Path, old: str, new: str) -> None:
-    replace_once(project / "hardware" / "overview.toml", old, new)
 
 
 def test_correct_project_is_said_to_agree(light: Path) -> None:
@@ -133,13 +123,16 @@ def test_section_name_may_contain_a_slash(light: Path) -> None:
     assert result.returncode == 0, result.stderr
 
 
-def test_off_board_connection_to_another_far_end_is_rejected(light: Path) -> None:
-    edit_sheet(light, "door-sensor", '"Pin 1 Destination" "Reed switch, wire 1"', '"Pin 1 Destination" "Reed switch 2"')
+@pytest.mark.parametrize(
+    "other", ["Reed switch 2", "Reed switch #2", "Reed switch-2", "Reed switch (2)", "Reed switches"]
+)
+def test_off_board_connection_to_another_far_end_is_rejected(light: Path, other: str) -> None:
+    edit_sheet(light, "door-sensor", '"Pin 1 Destination" "Reed switch, wire 1"', f'"Pin 1 Destination" "{other}"')
 
     messages = rejected(light)
 
     assert 'section "Door sensor", off-board connection "DOOR_OPEN" to "Reed switch": ' in messages
-    assert 'connector J2, pin 1: its off-board connection "DOOR_OPEN" to "Reed switch 2" ' in messages
+    assert f'connector J2, pin 1: its off-board connection "DOOR_OPEN" to "{other}" ' in messages
     assert "2 problems found" in messages
 
 
@@ -149,20 +142,69 @@ def test_far_end_whose_name_starts_with_another_ones_is_told_apart(light: Path) 
     assert 'off-board connection "DOOR_OPEN" to "Reed": ' in rejected(light)
 
 
-def test_connector_outside_every_section_is_rejected(light: Path) -> None:
-    """Moves a sheet's connector to the top sheet."""
+@pytest.mark.parametrize(
+    "destination", ["Reed switch", "Reed switch -", "Reed switch+", "Reed switch +, red", "Reed switch, 2"]
+)
+def test_destination_can_add_details_to_the_far_end(light: Path, destination: str) -> None:
+    edit_sheet(light, "door-sensor", '"Reed switch, wire 1"', f'"{destination}"')
+
+    result = pcb_docs(light)
+
+    assert result.returncode == 0, result.stderr
+
+
+def test_off_board_connection_without_its_far_end_is_reported_once(light: Path) -> None:
+    edit_overview(light, 'signal = "DOOR_OPEN"\nto = "Reed switch"', 'signal = "DOOR_OPEN"')
+
+    messages = rejected(light)
+
+    assert '"to" is missing' in messages
+    assert "1 problem found" in messages
+
+
+def move_to_top_sheet(light: Path, symbol: str, changes: dict[str, str], drawing: str = "") -> None:
+    """Copies a part of the door sensor's sheet to the top sheet, with changes to its text and more drawn there."""
     board = light / "hardware" / "cupboard-light"
     top = (board / "cupboard-light.kicad_sch").read_text(encoding="utf-8")
     sheet = (board / "door-sensor.kicad_sch").read_text(encoding="utf-8")
     start = sheet.index("(lib_symbols")
     library = sheet[start : sheet.index("(junction", start)]
-    at = sheet.index('(symbol\n\t\t(lib_id "Connector:Conn_01x03_Pin")')
-    connector = sheet[at : sheet.index("(symbol\n\t\t(lib_id", at + 10)].replace('"J2"', '"J9"')
-    connector = re.sub(r'\(path "(/[^/"]*)/[^"]*"', r'(path "\1"', connector)
-    top = top.replace("(lib_symbols)", library).replace("(sheet_instances", connector + "(sheet_instances")
+    at = sheet.index(f'(symbol\n\t\t(lib_id "{symbol}")')
+    part = sheet[at : sheet.index("(symbol\n\t\t(lib_id", at + 10)]
+    for old, new in changes.items():
+        part = part.replace(old, new)
+    part = re.sub(r'\(path "(/[^/"]*)/[^"]*"', r'(path "\1"', part)
+    top = top.replace("(lib_symbols)", library).replace("(sheet_instances", part + drawing + "(sheet_instances")
     (board / "cupboard-light.kicad_sch").write_text(top, encoding="utf-8")
 
+
+def test_connector_outside_every_section_is_rejected(light: Path) -> None:
+    move_to_top_sheet(light, "Connector:Conn_01x03_Pin", {'"J2"': '"J9"'})
+
     assert "top sheet: part J9 isn't in a section; move it to a section's sheet" in rejected(light)
+
+
+def top_sheet_resistor(light: Path, signal: str) -> None:
+    """Puts a resistor on the top sheet with one end on a signal and the other on GND."""
+    labels = "".join(
+        f'(global_label "{name}" (shape input) (at 137.16 {y} 0) (uuid "5a5b1f0e-4c0f-4b52-9d5c-0d6f2a1c00{y:.0f}"))\n'
+        for name, y in ((signal, 72.39), ("GND", 80.01))
+    )
+    move_to_top_sheet(light, "Device:R", {'"R1"': '"R9"'}, labels)
+
+
+def test_part_that_joins_signals_outside_every_section_is_rejected(light: Path) -> None:
+    top_sheet_resistor(light, "DOOR_OPEN")
+
+    assert "top sheet: part R9 isn't in a section" in rejected(light)
+
+
+def test_part_on_the_top_sheet_with_only_power_is_accepted(light: Path) -> None:
+    top_sheet_resistor(light, "+12V")
+
+    result = pcb_docs(light)
+
+    assert result.returncode == 0, result.stderr
 
 
 def test_off_board_connections_of_a_continued_section_are_compared(tmp_path: Path) -> None:

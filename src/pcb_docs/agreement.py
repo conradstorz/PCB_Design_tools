@@ -18,6 +18,8 @@ CONTINUED = re.compile(r"(.+) \(\d+\)")  # The name of a sheet that continues a 
 def check(overview: Overview, board: Board, schematic: Schematic) -> list[Problem]:
     return _Comparison(overview, board, schematic).problems()
 
+DETAILS = re.compile(r"\s*[+\-−–]?\s*(,.*)?")  # What a pin's destination can add to the far end's name.
+
 
 @dataclass(frozen=True)
 class _Pin:
@@ -32,8 +34,10 @@ class _Pin:
 
     def goes_to(self, far_end: str) -> bool:
         """Accepts "LED strip +" and "LED strip, wire 1" for "LED strip", but not "LED strip 2"."""
-        rest = self.destination.removeprefix(far_end)
-        return not self.destination or (rest != self.destination and not rest.lstrip()[:1].isalnum())
+        if not self.destination or not far_end:
+            return True
+        details = self.destination.removeprefix(far_end)
+        return details != self.destination and DETAILS.fullmatch(details) is not None
 
     def could_be(self, connection: OffBoardConnection) -> bool:
         return (
@@ -50,7 +54,7 @@ class _Comparison:
         boards = {known.name for known in overview.boards}
         self._described = [section.name for section in overview.sections if section.board == board.name]
         # A section on an unknown board may belong to this one.
-        self._possible = {*self._described, *(s.name for s in overview.sections if s.board not in boards)}
+        self._possibly_described = {*self._described, *(s.name for s in overview.sections if s.board not in boards)}
         self._sheets = {sheet.path[0] for sheet in schematic.sheets if sheet.path}
         self._drawn = {self._section(sheet) for sheet in self._sheets}
         self._unreadable = {self._section(s.path[0]) for s in schematic.sheets if s.path and not s.readable}
@@ -76,16 +80,24 @@ class _Comparison:
             if name in self._sheets:
                 text = f'is in overview.toml, but its sheet continues the section "{self._section(name)}"'
             problems.append(Problem(text, name))
-        for name in sorted(self._drawn - self._possible):
+        for name in sorted(self._drawn - self._possibly_described):
             problems.append(Problem("is in the schematic, but not in overview.toml", name))
         return problems
 
     def _check_parts_on_top_sheet(self) -> list[Problem]:
-        """Finds parts whose links and off-board connections can't be compared, because no section has them."""
+        """Finds parts whose links and off-board connections can't be compared, because no section has them.
+
+        A part with only power, such as a grounded mounting hole, has neither.
+        """
+        power = self._overview.power.signals
         return [
             Problem(f"part {part.ref} isn't in a section; move it to a section's sheet", item="top sheet")
             for part in self._schematic.parts
-            if not part.section and (is_connector(part) or any(net and net != FLOATING for net in part.nets.values()))
+            if not part.section
+            and (
+                is_connector(part)
+                or any(net and net != FLOATING and net.signal not in power for net in part.nets.values())
+            )
         ]
 
     def _check_links(self) -> list[Problem]:
@@ -144,7 +156,7 @@ class _Comparison:
         for pin in self._off_board_pins():
             matches = [connection for connection in self._overview.off_board if pin.could_be(connection)]
             if pin.signal and pin.destination:
-                # A pin that goes to "Fan (left)" isn't also the one that goes to "Fan", if both are listed.
+                # A pin that goes to "Fan, left" isn't also the one that goes to "Fan", if both are listed.
                 longest = max((len(match.far_end) for match in matches), default=0)
                 matches = [match for match in matches if len(match.far_end) == longest]
             confirmed.update(matches)
@@ -184,7 +196,7 @@ class _Comparison:
         if others:
             text += (
                 f", which has it to {' and '.join(others)}; the pin's destination must be the same, "
-                'and can add details after a sign or comma, such as "Fan, wire 1"'
+                'and can add details after a comma, such as "Fan, wire 1"'
             )
         return text
 

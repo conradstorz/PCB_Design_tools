@@ -21,7 +21,8 @@ def load(path: Path) -> tuple[Overview, list[str]]:
     """Reads the description file and lists every problem in it.
 
     The overview leaves out anything too damaged to use, so its layout can still be checked. A section
-    link or off-board connection whose section is wrong stays in it, with that section left blank.
+    link or off-board connection whose section is wrong stays in it, with that section left blank, and so
+    does an off-board connection without a far end.
     """
     problems: list[str] = []
     top = _Table(_read(path), "", problems)
@@ -98,10 +99,14 @@ def load(path: Path) -> tuple[Overview, list[str]]:
             table.text("voltage", required=False),
         )
         table.reject_unknown_keys()
-        if connection.signal and connection.far_end:
+        if connection.signal:
             off_board.append(connection)
     _reject_duplicates(
-        (f'off-board connection "{c.signal}" from "{c.section}" to "{c.far_end}"' for c in off_board if c.section),
+        (
+            f'off-board connection "{c.signal}" from "{c.section}" to "{c.far_end}"'
+            for c in off_board
+            if c.section and c.far_end
+        ),
         problems,
     )
 
