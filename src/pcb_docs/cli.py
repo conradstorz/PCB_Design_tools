@@ -44,6 +44,7 @@ def _build(project: Path) -> int:
     drawn = [board for board in overview.boards if board.drawn and (hardware / board.schematic).is_file()]
     boards_wiring = {}
     schematic_pdfs = {}
+    schematics = {}
     try:
         kicad = find_kicad() if drawn else Path()
     except KicadNotFound as error:
@@ -53,6 +54,7 @@ def _build(project: Path) -> int:
             path = hardware / board.schematic
             schematic, board_problems = read_schematic(kicad, path)
             if schematic:
+                schematics[board.name] = schematic
                 rows, wiring_problems = wiring.read_wiring(schematic.parts)
                 boards_wiring[board.name] = rows
                 pdf_of_schematic, pdf_problems = export_pdf(kicad, path)
@@ -62,6 +64,7 @@ def _build(project: Path) -> int:
                 board_problems += section_schematic.check(schematic, pdf_of_schematic, board)
                 board_problems += agreement.check(overview, board, schematic)
             problems += [problem.describe(board) for problem in board_problems]
+        problems += agreement.check_pin_counts(overview, schematics)
     if problems:
         return _fail(problems)
 

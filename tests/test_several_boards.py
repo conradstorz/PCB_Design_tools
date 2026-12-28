@@ -1,5 +1,7 @@
 """Runs pcb-docs on projects with several boards. The tests of drawn boards use the real KiCad."""
 
+import re
+import uuid
 from pathlib import Path
 
 import pytest
@@ -263,3 +265,66 @@ def test_problem_on_either_board_leaves_every_output_unchanged(
     assert f'board "{board}"' in messages
     assert "pin 2: has no wire color" in messages
     assert "1 problem found" in messages
+
+
+def add_second_cable(project: Path, board: str, sheet: str, connector: str) -> None:
+    """Adds connector J9, a copy of the one that goes to the other board, with the same signals on its pins."""
+    path = project / "hardware" / board / f"{sheet}.kicad_sch"
+    text = path.read_text(encoding="utf-8")
+    starts = [found.start() for found in re.finditer(r"\(symbol\n\t\t\(lib_id ", text)]
+    parts = [text[start:end] for start, end in zip(starts, starts[1:], strict=False)]
+    (part,) = [part for part in parts if f'(property "Reference" "{connector}"' in part]
+    part = part.replace(f'"{connector}"', '"J9"').replace("(at 101.6 71.12 0)", "(at 101.6 165.1 0)", 1)
+    labels = "".join(
+        f'({kind} "{signal}" {shape}(at 106.68 {y} 0) (uuid "x"))\n'
+        for kind, signal, shape, y in (
+            ("global_label", "+12V", "(shape input) ", 162.56),
+            ("label", "PRESSED", "", 165.1),
+            ("global_label", "GND", "(shape input) ", 167.64),
+        )
+    )
+    added = re.sub(r'\(uuid "[^"]*"\)', lambda _: f'(uuid "{uuid.uuid4()}")', part + labels)
+    path.write_text(text[: starts[0]] + added + text[starts[0] :], encoding="utf-8")
+
+
+@needs_kicad
+def test_boards_with_different_numbers_of_pins_for_a_board_link_are_rejected(bell: Path) -> None:
+    add_second_cable(bell, "desk", "button", "J1")
+
+    messages = rejected(bell)
+
+    for signal, pin in (("+12V", 1), ("PRESSED", 2), ("GND", 3)):
+        assert (
+            f'Problem: boards "desk" and "buzzer", board link "{signal}": 2 pins on "desk" (J1 pin {pin}, J9 pin {pin}), '
+            f'but 1 pin on "buzzer" (J2 pin {pin})'
+        ) in messages
+    assert "3 problems found" in messages
+
+
+@needs_kicad
+def test_boards_with_the_same_number_of_pins_for_a_board_link_agree(bell: Path) -> None:
+    add_second_cable(bell, "desk", "button", "J1")
+    add_second_cable(bell, "buzzer", "buzzer-driver", "J2")
+
+    result = pcb_docs(bell)
+
+    assert result.returncode == 0, result.stderr
+
+
+@needs_kicad
+@pytest.mark.parametrize("destination", ["", "Buzer, J2 pin 3"])
+def test_pin_with_a_wrong_destination_is_not_also_reported_as_a_different_number(
+    bell: Path, destination: str
+) -> None:
+    add_second_cable(bell, "desk", "button", "J1")
+    path = bell / "hardware" / "desk" / "button.kicad_sch"
+    old = '"Pin 3 Destination" "buzzer, J2 pin 3"'
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(old, f'"Pin 3 Destination" "{destination}"', 1), encoding="utf-8"
+    )
+
+    messages = rejected(bell)
+
+    assert "connector J9, pin 3: " in messages
+    assert 'board link "GND"' not in messages
+    assert "3 problems found" in messages  # The other two are the numbers of pins for +12V and PRESSED.

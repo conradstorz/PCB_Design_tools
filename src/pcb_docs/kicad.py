@@ -78,6 +78,11 @@ class Schematic:
     sheets: list[Sheet]
     annotated: bool  # If not, KiCad mixes up the pins of parts that have the same reference.
 
+    @property
+    def complete(self) -> bool:
+        """Whether every part and its pins could be read."""
+        return self.annotated and all(sheet.readable for sheet in self.sheets)
+
 
 def find_kicad() -> Path:
     """Finds KiCad's command line program on the path, then in the usual per-user and system folders."""
