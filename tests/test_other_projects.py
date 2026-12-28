@@ -48,5 +48,5 @@ def test_every_example_builds_from_its_own_folder_outside_this_repo(
 
     assert result.returncode == 0, result.stderr
     hardware = project / "hardware"
-    made = {path.relative_to(hardware).as_posix() for kind in ("*.pdf", "*.md") for path in hardware.rglob(kind)}
+    made = {path.relative_to(hardware).as_posix() for pattern in ("*.pdf", "*.md") for path in hardware.rglob(pattern)}
     assert made == outputs
