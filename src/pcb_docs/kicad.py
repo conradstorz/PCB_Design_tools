@@ -75,17 +75,9 @@ def _run(program: Path, *arguments: str | Path) -> subprocess.CompletedProcess[s
 
 def read_schematic(kicad: Path, schematic: Path) -> tuple[list[Part], list[Problem]]:
     """Reads a board's parts, and lists anything that keeps KiCad from exporting all of them correctly."""
-    settings = schematic.with_suffix(".kicad_prl")
-    had_settings = settings.exists()
-    with tempfile.TemporaryDirectory() as folder:
-        netlist = Path(folder, "netlist.xml")
-        result = _run(kicad, "sch", "export", "netlist", "--format", "kicadxml", "--output", netlist, schematic)
-        if not had_settings:
-            settings.unlink(missing_ok=True)  # KiCad adds this file, but a build changes only its own outputs.
-        if result.returncode != 0 or not netlist.is_file():
-            said = " ".join((result.stderr + " " + result.stdout).split())
-            return [], [Problem(f"KiCad can't read {schematic}: {said}")]
-        root = ET.parse(netlist).getroot()
+    root, said = _export(kicad, schematic)
+    if root is None:
+        return [], [Problem(f"KiCad can't read {schematic}: {said}")]
 
     nets = {
         (node.get("ref", ""), node.get("pin", "")): _net(net.get("name", ""), node.get("pintype", ""))
@@ -93,21 +85,36 @@ def read_schematic(kicad: Path, schematic: Path) -> tuple[list[Part], list[Probl
         for node in net.iterfind("node")
     }
     parts = [_part(component, nets) for component in root.iterfind("components/comp")]
-    problems = _missing_sheets(schematic)
+    problems = _unreadable_sheets(kicad, schematic)
     unnumbered = [part for part in parts if "?" in part.ref]
     problems += [
         Problem(f"part {part.ref} has no number yet; annotate the schematic", part.section) for part in unnumbered
     ]
-    if "annotation errors" in result.stdout and not unnumbered:
+    if "annotation errors" in said and not unnumbered:
         problems.append(Problem("two or more parts have the same reference; annotate the schematic"))
     return parts, problems
 
 
-def _missing_sheets(file: Path, section: str = "", above: tuple[Path, ...] = ()) -> list[Problem]:
-    """Finds sheets whose file is missing.
+def _export(kicad: Path, schematic: Path) -> tuple[ET.Element | None, str]:
+    """Exports the netlist, or None if KiCad can't read the file, and returns what KiCad said."""
+    settings = schematic.with_suffix(".kicad_prl")
+    had_settings = settings.exists()
+    with tempfile.TemporaryDirectory() as folder:
+        netlist = Path(folder, "netlist.xml")
+        result = _run(kicad, "sch", "export", "netlist", "--format", "kicadxml", "--output", netlist, schematic)
+        if not had_settings:
+            settings.unlink(missing_ok=True)  # KiCad adds this file, but a build changes only its own outputs.
+        said = " ".join((result.stderr + " " + result.stdout).split())
+        readable = result.returncode == 0 and netlist.is_file()
+        return ET.parse(netlist).getroot() if readable else None, said
+
+
+def _unreadable_sheets(kicad: Path, file: Path, section: str = "", above: tuple[Path, ...] = ()) -> list[Problem]:
+    """Finds sheets whose file is missing or damaged.
 
     KiCad exports those as empty sheets without an error, and its netlist doesn't say where it looked. So
-    this reads the names of the sheet files, and nothing else, from the schematic files.
+    this reads the names of the sheet files, and nothing else, from the schematic files. It then exports
+    each file by itself, because KiCad does report an error for that.
     """
     problems = []
     for name, sheet_file in SHEET.findall(file.read_text(encoding="utf-8")):
@@ -115,10 +122,12 @@ def _missing_sheets(file: Path, section: str = "", above: tuple[Path, ...] = ())
         path = file.parent / sheet_file
         if "${" in sheet_file or path in above:
             continue  # Only KiCad knows the values of its path variables.
-        if path.is_file():
-            problems += _missing_sheets(path, sheet_section, (*above, path))
-        else:
+        if not path.is_file():
             problems.append(Problem(f"its sheet file {sheet_file}, named in {file.name}, wasn't found", sheet_section))
+        elif _export(kicad, path)[0] is None:
+            problems.append(Problem(f"KiCad can't read its sheet file {sheet_file}", sheet_section))
+        else:
+            problems += _unreadable_sheets(kicad, path, sheet_section, (*above, path))
     return problems
 
 

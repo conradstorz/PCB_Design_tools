@@ -208,6 +208,19 @@ def test_missing_section_sheet_is_rejected(light: Path) -> None:
 
 
 @needs_kicad
+@pytest.mark.parametrize("damage", ["empty schematic", "cut short", "not UTF-8"])
+def test_damaged_section_sheet_is_rejected(light: Path, damage: str) -> None:
+    path = light / "hardware" / "cupboard-light" / "light-driver.kicad_sch"
+    contents = {"empty schematic": b"(kicad_sch)", "cut short": path.read_bytes()[:9000], "not UTF-8": b"\xff\xfe\xe9"}
+    path.write_bytes(contents[damage])
+
+    messages = rejected(light)
+
+    assert 'board "cupboard-light", section "Light driver": KiCad can\'t read' in messages
+    assert "light-driver.kicad_sch" in messages
+
+
+@needs_kicad
 def test_sheet_file_in_another_folder_than_the_schematic_says_is_rejected(light: Path) -> None:
     edit_sheet(light, "cupboard-light", '"light-driver.kicad_sch"', '"sheets/light-driver.kicad_sch"')
 
