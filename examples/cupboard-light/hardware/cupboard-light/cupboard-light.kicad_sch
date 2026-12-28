@@ -21,7 +21,7 @@
 		)
 		(uuid "7858203f-39e7-5ad9-9e5b-c464321bcf05")
 	)
-	(text "Lights a cupboard while its door is open.\n+12V and GND go to every section and aren't drawn here."
+	(text "Lights a cupboard while its door is open.\n+12V and GND go to every section and aren't drawn here.\nAn example for pcb-docs, not a proven design: check every part's datasheet before building it."
 		(exclude_from_sim no)
 		(at 20 25 0)
 		(effects

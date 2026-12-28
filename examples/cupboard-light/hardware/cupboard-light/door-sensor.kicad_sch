@@ -839,7 +839,7 @@
 		)
 		(uuid "edc0774d-3017-558d-94ff-3c8bba369c5c")
 	)
-	(text "R1 pulls DOOR_OPEN high while the door is open. The closed door's magnet closes the reed switch,\nwhich pulls it to GND. A broken wire also reads as an open door."
+	(text "R1 pulls DOOR_OPEN high while the door is open. The closed door's magnet closes the reed switch,\nwhich pulls it to GND. The switch is inside this board's enclosure, beside the door."
 		(exclude_from_sim no)
 		(at 20 25 0)
 		(effects
@@ -915,7 +915,7 @@
 				(justify left)
 			)
 		)
-		(property "Pin 1 Voltage" "6.3 V DC"
+		(property "Pin 1 Voltage" "6 V DC"
 			(at 23.6 88.9 0)
 			(show_name no)
 			(effects
@@ -1190,7 +1190,7 @@
 				(justify left)
 			)
 		)
-		(property "Expected Reading" "6.3 V DC door open, 0 V door closed"
+		(property "Expected Reading" "6 V DC door open, 0 V door closed"
 			(at 168.1 82.9 0)
 			(show_name yes)
 			(effects

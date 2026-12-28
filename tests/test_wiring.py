@@ -1,6 +1,7 @@
 """Runs pcb-docs on projects with a drawn board and checks the wiring table. These tests use the real KiCad."""
 
 import os
+import re
 import shutil
 from datetime import date
 from pathlib import Path
@@ -42,7 +43,7 @@ def test_wiring_table_lists_every_connector_pin_of_the_schematic(light: Path) ->
     assert wiring_rows(light) == [
         ["J1", "1", "12V_IN", "12 V DC", "cable's own", "12 V DC supply +"],
         ["J1", "2", "GND", "0 V", "cable's own", "12 V DC supply -"],
-        ["J2", "1", "DOOR_OPEN", "6.3 V DC", "white", "Reed switch, wire 1"],
+        ["J2", "1", "DOOR_OPEN", "6 V DC", "white", "Reed switch, wire 1"],
         ["J2", "2", "GND", "0 V", "black", "Reed switch, wire 2"],
         ["J2", "3", "unused", "–", "–", "–"],
         ["J3", "1", "+12V", "12 V DC", "cable's own", "LED strip +"],
@@ -158,9 +159,10 @@ def test_signal_without_a_name_is_rejected(light: Path) -> None:
 @needs_kicad
 def test_connector_with_an_unusual_reference_is_still_listed(light: Path) -> None:
     path = light / "hardware" / "cupboard-light" / "light-driver.kicad_sch"
-    path.write_text(path.read_text(encoding="utf-8").replace('"J3"', '"TB3"'), encoding="utf-8")
+    text = path.read_text(encoding="utf-8").replace("Connector:Screw_Terminal", "MyParts:Screw_Terminal")
+    path.write_text(re.sub(r'"Pin (\d) ', r'"Not pin \1 ', text.replace('"J3"', '"TB3"')), encoding="utf-8")
 
-    assert [row[:3] for row in wiring_rows(light)[-2:]] == [["TB3", "1", "+12V"], ["TB3", "2", "LIGHT-"]]
+    assert 'connector TB3, pin 2: has no wire color' in rejected(light)
 
 
 @needs_kicad
@@ -203,6 +205,65 @@ def test_missing_section_sheet_is_rejected(light: Path) -> None:
 
     assert 'board "cupboard-light", section "Light driver"' in messages
     assert "light-driver.kicad_sch" in messages
+
+
+@needs_kicad
+def test_sheet_file_in_another_folder_than_the_schematic_says_is_rejected(light: Path) -> None:
+    edit_sheet(light, "cupboard-light", '"light-driver.kicad_sch"', '"sheets/light-driver.kicad_sch"')
+
+    messages = rejected(light)
+
+    assert 'board "cupboard-light", section "Light driver"' in messages
+    assert "sheets/light-driver.kicad_sch" in messages
+
+
+@needs_kicad
+def test_missing_sheet_inside_a_section_is_rejected(light: Path) -> None:
+    sheet = """(sheet (at 200 150) (size 20 20) (uuid "5a5b1f0e-4c0f-4b52-9d5c-0d6f2a1c0001")
+        (property "Sheetname" "Outputs" (at 200 149 0)) (property "Sheetfile" "outputs.kicad_sch" (at 200 171 0)))
+        (embedded_fonts no)\n)\n"""
+    path = light / "hardware" / "cupboard-light" / "light-driver.kicad_sch"
+    text, end, _ = path.read_text(encoding="utf-8").rpartition("(embedded_fonts no)")
+    assert end
+    path.write_text(text + sheet, encoding="utf-8")
+
+    messages = rejected(light)
+
+    assert 'section "Light driver"' in messages
+    assert "outputs.kicad_sch" in messages
+
+
+@needs_kicad
+def test_sheets_in_their_own_folder_are_read(light: Path) -> None:
+    board = light / "hardware" / "cupboard-light"
+    (board / "sheets").mkdir()
+    (board / "light-driver.kicad_sch").rename(board / "sheets" / "light-driver.kicad_sch")
+    edit_sheet(light, "cupboard-light", '"light-driver.kicad_sch"', '"sheets/light-driver.kicad_sch"')
+
+    assert [row[0] for row in wiring_rows(light)][-1] == "J3"
+
+
+@needs_kicad
+def test_unconnected_pin_without_a_no_connect_flag_is_rejected(light: Path) -> None:
+    path = light / "hardware" / "cupboard-light" / "door-sensor.kicad_sch"
+    text, count = re.subn(r'\(no_connect\s+\(at [^)]*\)\s+\(uuid [^)]*\)\s*\)', "", path.read_text(encoding="utf-8"))
+    assert count == 1
+    path.write_text(text, encoding="utf-8")
+
+    messages = rejected(light)
+
+    assert "connector J2, pin 3: isn't connected" in messages
+    assert "no-connect flag" in messages
+
+
+@needs_kicad
+def test_different_signals_with_the_same_label_are_told_apart(light: Path) -> None:
+    edit_sheet(light, "light-driver", '(label "LIGHT-"', '(label "12V_IN"')
+
+    signals = [row[2] for row in wiring_rows(light)]
+
+    assert signals[0] == "Power input/12V_IN"
+    assert signals[-1] == "Light driver/12V_IN"
 
 
 @needs_kicad

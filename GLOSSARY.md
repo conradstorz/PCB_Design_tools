@@ -33,6 +33,10 @@ _Avoid_: Block diagram, functional design overview
 A board's schematic, divided into one sheet per section.
 _Avoid_: Sub-section PDF, illustration
 
+**Wiring table**:
+A list, made from the schematic, of every connector pin with its signal, voltage, wire color and destination.
+_Avoid_: Pinout, connection list
+
 **Off-board connection**:
 A connection between a section and something not on the same board.
 _Avoid_: External connection

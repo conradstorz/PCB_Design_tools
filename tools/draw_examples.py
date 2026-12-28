@@ -377,7 +377,8 @@ def cupboard_light() -> Board:
     """The correct single-board example."""
     board = Board(
         REPO / "examples/cupboard-light/hardware/cupboard-light",
-        "Lights a cupboard while its door is open.\n+12V and GND go to every section and aren't drawn here.",
+        "Lights a cupboard while its door is open.\n+12V and GND go to every section and aren't drawn here.\n"
+        "An example for pcb-docs, not a proven design: check every part's datasheet before building it.",
     )
 
     power = board.section(
@@ -389,7 +390,7 @@ def cupboard_light() -> Board:
     )
     supply = {1: ("12 V DC", CABLE, "12 V DC supply +"), 2: ("0 V", CABLE, "12 V DC supply -")}
     j1 = power.connector("J1", "Connector:Screw_Terminal_01x02", "12 V IN", (101.6, 76.2), terminal(2), supply)
-    f1 = power.part("F1", "Device:Fuse", "1 A glass", (137.16, 76.2), 90, FUSE, None, (9, -6), (9, -3.5))
+    f1 = power.part("F1", "Device:Fuse", "0.8 A glass", (137.16, 76.2), 90, FUSE, None, (9, -6), (9, -3.5))
     left, right = sorted(f1.values())
     power.wire(j1["1"], left)
     power.label("12V_IN", (111.76, 76.2))
@@ -406,10 +407,10 @@ def cupboard_light() -> Board:
         "Door sensor",
         (106.68, 60.96),
         "R1 pulls DOOR_OPEN high while the door is open. The closed door's magnet closes the reed switch,\n"
-        "which pulls it to GND. A broken wire also reads as an open door.",
+        "which pulls it to GND. The switch is inside this board's enclosure, beside the door.",
         {"DOOR_OPEN": ("output", "right", 15.24)},
     )
-    reed = {1: ("6.3 V DC", "white", "Reed switch, wire 1"), 2: ("0 V", "black", "Reed switch, wire 2")}
+    reed = {1: ("6 V DC", "white", "Reed switch, wire 1"), 2: ("0 V", "black", "Reed switch, wire 2")}
     j2 = sensor.connector("J2", "Connector:Conn_01x03_Pin", "REED SWITCH", (101.6, 91.44), header(3), reed)
     node = (137.16, j2["1"][1])
     r1 = sensor.part("R1", "Device:R", "10k", (137.16, 76.2), 0, RESISTOR)
@@ -418,15 +419,15 @@ def cupboard_light() -> Board:
     sensor.power("+12V", r1["1"])
     sensor.wire(j2["2"], (116.84, j2["2"][1]), (116.84, 109.22))
     sensor.power("GND", (116.84, 109.22))
-    sensor.test_point("TP3", "DOOR_OPEN", (165.1, node[1]), "6.3 V DC door open, 0 V door closed", calculated=True)
+    sensor.test_point("TP3", "DOOR_OPEN", (165.1, node[1]), "6 V DC door open, 0 V door closed", calculated=True)
     sensor.link("DOOR_OPEN", "output", (213.36, node[1]), "right")
     sensor.text((213.36, node[1] + 3), "to Light driver")
 
     driver = board.section(
         "Light driver",
         (182.88, 60.96),
-        "Q1 connects the light to GND while DOOR_OPEN is high. R2 and R3 keep its gate below 6 V.\n"
-        "R3 also holds Q1 off when DOOR_OPEN isn't driven.",
+        "Q1 connects the light to GND while DOOR_OPEN is high. R2 and the Door sensor's R1 halve 12 V, so its\n"
+        "gate gets 6 V. R2 also holds Q1 off when DOOR_OPEN isn't driven.",
         {"DOOR_OPEN": ("input", "left", 15.24)},
     )
     light = {1: ("12 V DC", CABLE, "LED strip +"), 2: ("0 to 12 V DC", CABLE, "LED strip -")}
@@ -439,19 +440,14 @@ def cupboard_light() -> Board:
     driver.label("LIGHT-", (142.24, j3["2"][1]))
     driver.power("GND", (q1["3"][0], 124.46))
     driver.wire(q1["3"], (q1["3"][0], 124.46))
-    r2 = driver.part("R2", "Device:R", "1k", (109.22, 99.06), 90, RESISTOR, None, (-2, -6), (-2, -3.5))
-    left, right = sorted(r2.values())
     driver.link("DOOR_OPEN", "input", (81.28, 99.06), "left")
     driver.text((60.96, 102), "from Door sensor")
-    driver.wire((81.28, 99.06), left)
     gate = (132.08, 99.06)
-    driver.wire(right, (118.11, 99.06), gate, q1["1"])
-    driver.label("GATE", (180.34, 99.06))
-    r3 = driver.part("R3", "Device:R", "10k", (132.08, 111.76), 0, RESISTOR)
-    driver.wire(gate, r3["1"])
-    driver.wire(r3["2"], (132.08, 124.46))
+    driver.wire((81.28, 99.06), gate, q1["1"])
+    r2 = driver.part("R2", "Device:R", "10k", (132.08, 111.76), 0, RESISTOR)
+    driver.wire(gate, r2["1"])
+    driver.wire(r2["2"], (132.08, 124.46))
     driver.power("GND", (132.08, 124.46))
-    driver.test_point("TP4", "GATE", (118.11, 99.06), "5.7 V DC door open, 0 V door closed", calculated=True)
 
     board.top.wire((157.48, 76.2), (182.88, 76.2))
     board.top.label("DOOR_OPEN", (160.02, 76.2))

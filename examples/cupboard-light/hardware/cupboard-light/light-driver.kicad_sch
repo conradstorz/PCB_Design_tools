@@ -956,135 +956,6 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Connector:TestPoint"
-			(pin_numbers
-				(hide yes)
-			)
-			(pin_names
-				(offset 0.762)
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "TP"
-				(at 0 6.858 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Value" "TestPoint"
-				(at 0 5.08 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 5.08 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" ""
-				(at 5.08 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "test point"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "test point tp"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "Pin* Test*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "TestPoint_0_1"
-				(circle
-					(center 0 3.302)
-					(radius 0.762)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol "TestPoint_1_1"
-				(pin passive line
-					(at 0 0 90)
-					(length 2.54)
-					(name "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
-	)
-	(junction
-		(at 118.11 99.06)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "9bbdfe98-2a6e-5a33-9f2f-be63f6211667")
 	)
 	(junction
 		(at 132.08 99.06)
@@ -1139,35 +1010,13 @@
 	(wire
 		(pts
 			(xy 81.28 99.06)
-			(xy 105.41 99.06)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "46a889ff-8c68-56ed-88f6-5f07b78c533a")
-	)
-	(wire
-		(pts
-			(xy 113.03 99.06)
-			(xy 118.11 99.06)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3c9d7026-95c3-51f5-b0bb-cadae0c9063b")
-	)
-	(wire
-		(pts
-			(xy 118.11 99.06)
 			(xy 132.08 99.06)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "681ce563-15e5-5bed-97b8-7f3b7cdc1d46")
+		(uuid "4dd42606-fa05-518a-bb5c-72952357d58f")
 	)
 	(wire
 		(pts
@@ -1202,7 +1051,7 @@
 		)
 		(uuid "522ba55e-699a-569f-9ae4-07a7d46d68c4")
 	)
-	(text "Q1 connects the light to GND while DOOR_OPEN is high. R2 and R3 keep its gate below 6 V.\nR3 also holds Q1 off when DOOR_OPEN isn't driven."
+	(text "Q1 connects the light to GND while DOOR_OPEN is high. R2 and the Door sensor's R1 halve 12 V, so its\ngate gets 6 V. R2 also holds Q1 off when DOOR_OPEN isn't driven."
 		(exclude_from_sim no)
 		(at 20 25 0)
 		(effects
@@ -1531,59 +1380,6 @@
 			)
 		)
 	)
-	(symbol
-		(lib_id "Device:R")
-		(at 109.22 99.06 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "2b935780-2265-5534-9543-0669b94ec870")
-		(property "Reference" "R2"
-			(at 107.22 93.06 90)
-			(show_name no)
-			(effects
-				(font
-					(size 2 2)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "1k"
-			(at 107.22 95.56 90)
-			(show_name no)
-			(effects
-				(font
-					(size 2 2)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
-			(at 109.22 99.06 0)
-			(hide yes)
-			(effects
-				(font
-					(size 2 2)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "fcfcd665-b9ad-5107-a2d1-7abdd4e394a0")
-		)
-		(pin "2"
-			(uuid "4d0a4ed5-c838-5a2d-a53e-9251186914f0")
-		)
-		(instances
-			(project "cupboard-light"
-				(path "/370a21ce-1e68-5a57-aed2-2bdc58eb6240/f470e0ef-bf70-5f63-86cb-19bedc64c513"
-					(reference "R2")
-					(unit 1)
-				)
-			)
-		)
-	)
 	(hierarchical_label "DOOR_OPEN"
 		(shape input)
 		(at 81.28 99.06 180)
@@ -1606,16 +1402,6 @@
 		)
 		(uuid "d280a52a-0207-5b83-b4cf-a84c6db98d6a")
 	)
-	(label "GATE"
-		(at 180.34 99.06 0)
-		(effects
-			(font
-				(size 2 2)
-			)
-			(justify left bottom)
-		)
-		(uuid "11d64292-17be-520a-9262-3d55d3ae7cc2")
-	)
 	(symbol
 		(lib_id "Device:R")
 		(at 132.08 111.76 0)
@@ -1624,8 +1410,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "22820ab9-d2c1-5bd8-909b-827c97178934")
-		(property "Reference" "R3"
+		(uuid "2b935780-2265-5534-9543-0669b94ec870")
+		(property "Reference" "R2"
 			(at 135.08 110.26 0)
 			(show_name no)
 			(effects
@@ -1655,15 +1441,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "e1006a50-fb0a-5d72-8756-fc27dd5acf5b")
+			(uuid "fcfcd665-b9ad-5107-a2d1-7abdd4e394a0")
 		)
 		(pin "2"
-			(uuid "ead15e93-3de7-5620-acf4-7f469e4cb8bd")
+			(uuid "4d0a4ed5-c838-5a2d-a53e-9251186914f0")
 		)
 		(instances
 			(project "cupboard-light"
 				(path "/370a21ce-1e68-5a57-aed2-2bdc58eb6240/f470e0ef-bf70-5f63-86cb-19bedc64c513"
-					(reference "R3")
+					(reference "R2")
 					(unit 1)
 				)
 			)
@@ -1715,76 +1501,6 @@
 			(project "cupboard-light"
 				(path "/370a21ce-1e68-5a57-aed2-2bdc58eb6240/f470e0ef-bf70-5f63-86cb-19bedc64c513"
 					(reference "#PWR09")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Connector:TestPoint")
-		(at 118.11 99.06 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "4899815e-502f-5dc0-a87f-58a04f7d8e2c")
-		(property "Reference" "TP4"
-			(at 121.11 87.06 0)
-			(show_name no)
-			(effects
-				(font
-					(size 2 2)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "GATE"
-			(at 121.11 90.06 0)
-			(show_name no)
-			(effects
-				(font
-					(size 2 2)
-				)
-				(justify left)
-			)
-		)
-		(property "Expected Reading" "5.7 V DC door open, 0 V door closed"
-			(at 121.11 93.06 0)
-			(show_name yes)
-			(effects
-				(font
-					(size 2 2)
-				)
-				(justify left)
-			)
-		)
-		(property "Calculated" "yes"
-			(at 121.11 96.06 0)
-			(show_name yes)
-			(effects
-				(font
-					(size 2 2)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm"
-			(at 118.11 99.06 0)
-			(hide yes)
-			(effects
-				(font
-					(size 2 2)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "a8e2b0c9-94e2-5a24-866f-01efa397f707")
-		)
-		(instances
-			(project "cupboard-light"
-				(path "/370a21ce-1e68-5a57-aed2-2bdc58eb6240/f470e0ef-bf70-5f63-86cb-19bedc64c513"
-					(reference "TP4")
 					(unit 1)
 				)
 			)

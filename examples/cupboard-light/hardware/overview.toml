@@ -6,7 +6,7 @@
 name = "cupboard-light"
 
 purpose = """
-Lights a cupboard while its door is open. A magnet on the door holds a reed switch closed; opening
+Lights a cupboard while its door is open. A magnet on the door holds a reed switch in the enclosure closed; opening
 the door releases it, and the board turns on a 12 V LED strip. It needs no controller.
 """
 
@@ -50,7 +50,7 @@ to = "12 V DC supply"
 section = "Door sensor"
 signal = "DOOR_OPEN"
 to = "Reed switch"
-voltage = "6.3 V DC"
+voltage = "6 V DC"
 
 [[off_board]]
 section = "Door sensor"
@@ -72,7 +72,7 @@ voltage = "0 to 12 V DC"
 [power]
 source = "Bought 12 V DC supply, plugged into an outlet"
 voltage = "12 V DC"
-fuse = "1 A glass fuse, for an LED strip of 0.5 A or less"
+fuse = "0.8 A glass fuse, for an LED strip of 0.5 A or less"
 
 [[power.rail]]
 name = "+12V"

@@ -1,11 +1,12 @@
 """Makes the wiring table from the schematics."""
 
 import re
+from collections import Counter
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import date
 
-from pcb_docs.kicad import Part
+from pcb_docs.kicad import FLOATING, Net, Part
 from pcb_docs.model import Board, Problem
 
 # Each connector symbol has one field for each of these facts about each connected pin, such as "Pin 1 Wire Color".
@@ -29,7 +30,10 @@ def read_wiring(parts: Iterable[Part]) -> tuple[list[Row], list[Problem]]:
     """Reads every connector pin's wiring, and lists each fact that is missing or can't be right."""
     rows: list[Row] = []
     problems: list[Problem] = []
-    for part in sorted(filter(_is_connector, parts), key=lambda part: _numeric_order(part.ref)):
+    connectors = sorted(filter(_is_connector, parts), key=lambda part: _numeric_order(part.ref))
+    nets = {net for part in connectors for net in part.nets.values() if net}
+    uses = Counter(net.signal for net in nets)  # Different sheets can use the same label for different nets.
+    for part in connectors:
         connector = f"connector {part.ref}"
         for name in part.fields:
             field = PIN_FIELD.fullmatch(name)
@@ -38,7 +42,8 @@ def read_wiring(parts: Iterable[Part]) -> tuple[list[Row], list[Problem]]:
         for pin in sorted(part.nets, key=_numeric_order):
             net = part.nets[pin]
             facts = {fact: _fact(part, pin, fact) for fact in FACTS}
-            rows.append(Row(part.ref, pin, net, *facts.values()))
+            signal = "" if net is None else net.signal if uses[net.signal] == 1 else net.full_name
+            rows.append(Row(part.ref, pin, signal, *facts.values()))
             problems += [Problem(text, part.section, f"{connector}, pin {pin}") for text in _mistakes(pin, net, facts)]
     return rows, problems
 
@@ -48,13 +53,16 @@ def _fact(part: Part, pin: str, fact: str) -> str:
     return "" if text == "~" else text  # KiCad's own mark for an empty field.
 
 
-def _mistakes(pin: str, net: str, facts: dict[str, str]) -> Iterator[str]:
-    if not net:
+def _mistakes(pin: str, net: Net | None, facts: dict[str, str]) -> Iterator[str]:
+    if net == FLOATING:
+        yield "isn't connected to anything; connect it, or put a no-connect flag on it if it is unused"
+        return
+    if net is None:
         filled = [f'"Pin {pin} {fact}"' for fact, text in facts.items() if text]
         if filled:
             yield f"isn't connected to anything, but {' and '.join(filled)} is filled in"
         return
-    if net.startswith("Net-("):  # KiCad makes up such a name for a net that has none.
+    if net.signal.startswith("Net-("):  # KiCad makes up such a name for a net that has none.
         yield "its signal has no name; add a net label"
     for fact, text in facts.items():
         if not text:
@@ -66,7 +74,7 @@ def _is_connector(part: Part) -> bool:
     if part.symbol.startswith("TestPoint"):  # KiCad keeps these among its connectors.
         return False
     return (
-        re.match(r"[JP]\d", part.ref) is not None
+        re.match(r"(?:J|P|X|CN|CON|TB)\d", part.ref) is not None
         or part.library.startswith("Connector")
         or any(PIN_FIELD.fullmatch(name) for name in part.fields)
     )
