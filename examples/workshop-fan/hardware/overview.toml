@@ -1,5 +1,6 @@
 # Overview description file for a project whose board isn't drawn yet.
 # pcb-docs reads this file and writes workshop-fan-overview.pdf beside it.
+# Guide: https://github.com/conradstorz/PCB_Design_tools/blob/main/docs/guide.md
 
 name = "workshop-fan"   # Used in the output file name: letters, digits, - _ and .
 

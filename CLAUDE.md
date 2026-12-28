@@ -1,5 +1,9 @@
 # CLAUDE.md
 
+## Using the tool
+
+To run `pcb-docs` on a board project, or to start a new one, follow `docs/guide.md`. Update the guide when a change affects how the tool is used.
+
 ## Agent skills
 
 ### Issue tracker
