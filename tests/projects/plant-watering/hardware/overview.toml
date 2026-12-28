@@ -1,7 +1,6 @@
 # A correct project whose overview needs both pages.
 
 name = "plant-watering"
-date = 2026-12-27
 
 purpose = """
 Waters four indoor plants on one shelf when their soil is dry. Each plant has a soil probe and a

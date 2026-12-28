@@ -1,7 +1,6 @@
 # Deliberate mistake: the section link goes to a section that does not exist.
 
 name = "unknown-section"
-date = 2026-12-27
 purpose = "Lights a cupboard while its door is open."
 
 [[board]]

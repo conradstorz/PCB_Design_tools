@@ -1,7 +1,6 @@
 # Deliberate mistake: the schematic is missing, and the section link goes to an unknown section.
 
 name = "two-mistakes"
-date = 2026-12-27
 purpose = "Lights a cupboard while its door is open."
 
 [[board]]

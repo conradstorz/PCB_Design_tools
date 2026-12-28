@@ -5,6 +5,7 @@ that doesn't fit is reported, never shrunk.
 """
 
 import io
+from datetime import date
 from xml.sax.saxutils import escape
 
 from reportlab.lib.colors import HexColor, black
@@ -49,28 +50,30 @@ MAX_PAGES = 2
 TOO_LONG = "the overview needs more than two pages; shorten the text or show fewer items, as it is never shrunk to fit"
 
 
-def render(overview: Overview) -> tuple[bytes, list[str]]:
+def render(overview: Overview, built: date) -> tuple[bytes, list[str]]:
     """Makes the PDF, and lists anything that doesn't fit. Use the PDF only if that list is empty."""
     problems = [text for board in overview.boards for text in BoardDiagram(board, overview, WIDTH).problems]
     problems += problems_in_undrawn_names(overview, WIDTH)
     # Diagrams and tables read best in one piece, so split them between pages only if that's needed to fit.
     for split_diagrams, split_tables in ((False, False), (False, True), (True, False), (True, True)):
         try:
-            _, page_count = _build(overview, split_diagrams, split_tables, page_total=0)
+            _, page_count = _build(overview, built, split_diagrams, split_tables, page_total=0)
             if page_count <= MAX_PAGES:
-                pdf, _ = _build(overview, split_diagrams, split_tables, page_total=page_count)
+                pdf, _ = _build(overview, built, split_diagrams, split_tables, page_total=page_count)
                 return pdf, problems
         except LayoutError:  # One item, such as a diagram or a table row, is taller than a page.
             pass
     return b"", [*problems, TOO_LONG]
 
 
-def _build(overview: Overview, split_diagrams: bool, split_tables: bool, page_total: int) -> tuple[bytes, int]:
+def _build(
+    overview: Overview, built: date, split_diagrams: bool, split_tables: bool, page_total: int
+) -> tuple[bytes, int]:
     """Lays out the PDF and counts its pages. The count is needed first, for "Page 1 of 2"."""
     boards = ", ".join(f"{board.name} {board.version}" for board in overview.boards)
 
     def footer(page: int) -> Paragraph:
-        text = f"{overview.name} functional overview · {boards} · {overview.date} · Page {page} of {page_total}"
+        text = f"{overview.name} functional overview · {boards} · {built} · Page {page} of {page_total}"
         return Paragraph(escape(text), NOTE)
 
     _, footer_height = footer(99).wrap(WIDTH, PAGE_HEIGHT)

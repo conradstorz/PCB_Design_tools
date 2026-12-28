@@ -1,7 +1,6 @@
 # Deliberate mistake: the schematic is missing, and the board is not marked as not drawn yet.
 
 name = "missing-schematic"
-date = 2026-12-27
 purpose = "Lights a cupboard while its door is open."
 
 [[board]]

@@ -5,6 +5,7 @@ import io
 import os
 import sys
 import tempfile
+from datetime import date
 from pathlib import Path
 
 from pcb_docs.description import UnreadableDescription, load
@@ -31,7 +32,7 @@ def _build(project: Path) -> int:
     except UnreadableDescription as error:
         return _fail([str(error)])
 
-    pdf, layout_problems = render(overview)
+    pdf, layout_problems = render(overview, built=date.today())
     problems += layout_problems
     if problems:
         return _fail(problems)

@@ -2,7 +2,6 @@
 # pcb-docs reads this file and writes workshop-fan-overview.pdf beside it.
 
 name = "workshop-fan"   # Used in the output file name: letters, digits, - _ and .
-date = 2026-12-27       # Printed on every page. Change it whenever you change this file.
 
 purpose = """
 Keeps a small workshop from overheating. A wall probe measures the air temperature, and the board

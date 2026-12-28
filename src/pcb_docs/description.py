@@ -4,7 +4,6 @@ import re
 import tomllib
 from collections.abc import Collection, Iterable
 from dataclasses import replace
-from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -27,7 +26,6 @@ def load(path: Path) -> tuple[Overview, list[str]]:
     problems: list[str] = []
     top = _Table(_read(path), "", problems)
     name = top.file_name("name")
-    issued = top.date("date")
     purpose = top.text("purpose")
 
     boards = []
@@ -121,7 +119,7 @@ def load(path: Path) -> tuple[Overview, list[str]]:
     top.reject_unknown_keys()
 
     overview = Overview(
-        name, issued, purpose, tuple(boards), tuple(sections), tuple(links), tuple(off_board), power, tuple(outputs)
+        name, purpose, tuple(boards), tuple(sections), tuple(links), tuple(off_board), power, tuple(outputs)
     )
     return overview, problems
 
@@ -246,13 +244,6 @@ class _Table:
             self.problem(f'"{key}" must be true or false, without quotes')
             return default
         return value
-
-    def date(self, key: str) -> date | None:
-        value = self._get(key)
-        if type(value) is date:  # A datetime is also a date, but has a time that would be ignored.
-            return value
-        self.problem(f'"{key}" must be a date without quotes, such as 2026-12-27')
-        return None
 
     def reference(self, key: str, sections: Collection[str]) -> str:
         """The name of a known section."""

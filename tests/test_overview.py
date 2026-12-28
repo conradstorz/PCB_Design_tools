@@ -2,6 +2,7 @@
 
 import shutil
 import subprocess
+from datetime import date
 from pathlib import Path
 
 import pdfplumber
@@ -59,6 +60,12 @@ def squash(text: str) -> str:
     return "".join(text.split())
 
 
+@pytest.fixture
+def today() -> str:
+    """The build date the PDFs must show. Tests that straddle midnight would see the next day."""
+    return date.today().isoformat()
+
+
 def build_overview(project: Path) -> OverviewPdf:
     result = pcb_docs(project)
     assert result.returncode == 0, result.stderr
@@ -66,14 +73,14 @@ def build_overview(project: Path) -> OverviewPdf:
     return OverviewPdf(path)
 
 
-def test_overview_opens_with_the_purpose_on_us_letter_with_version_and_date(fan: Path) -> None:
+def test_overview_opens_with_the_purpose_on_us_letter_with_version_and_build_date(fan: Path, today: str) -> None:
     overview = build_overview(fan)
 
     assert overview.page_sizes == [(612, 792)] * len(overview.pages)
     assert squash("Keeps a small workshop from overheating.") in overview.pages[0]
     for page in overview.pages:
         assert "fan-controllerV1" in page
-        assert "2026-12-27" in page
+        assert today in page
 
 
 def test_block_diagram_shows_every_section_link_and_off_board_connection(fan: Path) -> None:
@@ -118,12 +125,12 @@ def test_all_text_is_at_least_2_mm_tall(fan: Path) -> None:
     assert min(size for _, size in fonts) >= 10.4
 
 
-def test_overview_may_fill_two_pages(tmp_path: Path) -> None:
+def test_overview_may_fill_two_pages(tmp_path: Path, today: str) -> None:
     overview = build_overview(copy_project(PROJECTS / "plant-watering", tmp_path))
 
     assert len(overview.pages) == 2
     for number, page in enumerate(overview.pages, start=1):
-        assert f"plant-wateringV1·2026-12-27·Page{number}of2" in page
+        assert f"plant-wateringV1·{today}·Page{number}of2" in page
 
 
 def test_tall_diagram_continues_on_the_second_page(tmp_path: Path) -> None:
@@ -308,7 +315,6 @@ def test_too_long_is_reported_together_with_other_mistakes(tmp_path: Path) -> No
         pytest.param('from = "fuse"', 'from = "+3V3"', ["rail", "loop"], id="rail loop"),
         pytest.param('feeds = ["Controller"]', 'feeds = ["Brain"]', ['rail "+5V"', '"Brain"'], id="unknown feed"),
         pytest.param('feeds = ["Controller"]', 'feeds = "Controller"', ['rail "+5V"', "list"], id="feeds type"),
-        pytest.param("date = 2026-12-27", 'date = "today"', ['"date"', "2026-12-27"], id="date"),
         pytest.param('name = "workshop-fan"', 'name = "../fan"', ['"../fan"', "file name"], id="project name"),
         pytest.param("Runs the fan", "风 Runs the fan", ['section "Controller"', '"风"'], id="missing character"),
         pytest.param('from = "Controller"', 'from = "Fan driver"', ['"FAN_ON"', "itself"], id="link to itself"),
@@ -329,7 +335,7 @@ def test_description_mistakes_name_the_item(fan: Path, old: str, new: str, expec
 def test_a_project_can_say_it_has_no_outputs(fan: Path) -> None:
     path = fan / "hardware" / "overview.toml"
     text = path.read_text(encoding="utf-8").partition("[[output]]")[0]
-    path.write_text(text.replace("date =", "output = []\ndate =", 1), encoding="utf-8")
+    path.write_text(text.replace("purpose =", "output = []\npurpose =", 1), encoding="utf-8")
 
     assert squash("This project has no outputs.") in "".join(build_overview(fan).pages)
 
@@ -343,7 +349,7 @@ def test_failed_build_leaves_the_earlier_overview_unchanged(fan: Path) -> None:
     assert (fan / "hardware" / "workshop-fan-overview.pdf").is_file()
 
 
-def test_rebuilding_an_unchanged_project_gives_the_same_file(fan: Path) -> None:
+def test_rebuilding_an_unchanged_project_on_the_same_day_gives_the_same_file(fan: Path) -> None:
     build_overview(fan)
     before = snapshot(fan)
 
@@ -399,14 +405,14 @@ name = "Power supply"
 """
 
 
-def test_each_board_gets_its_own_part_of_the_diagram(fan: Path) -> None:
+def test_each_board_gets_its_own_part_of_the_diagram(fan: Path, today: str) -> None:
     edit(fan, '[[section]]\nname = "Power supply"\n', SECOND_BOARD)
 
     text = "".join(build_overview(fan).pages)
 
     assert squash("Board: fan-controller V1 (not drawn yet)") in text
     assert squash("Board: display V2 (not drawn yet)") in text
-    assert squash("fan-controller V1, display V2 · 2026-12-27") in text
+    assert squash(f"fan-controller V1, display V2 · {today}") in text
 
 
 def test_link_between_boards_is_rejected_as_not_supported_yet(fan: Path) -> None:

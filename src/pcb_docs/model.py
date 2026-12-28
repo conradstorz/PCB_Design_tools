@@ -1,7 +1,6 @@
 """The facts in an overview description file."""
 
 from dataclasses import dataclass
-from datetime import date
 
 
 @dataclass(frozen=True)
@@ -61,7 +60,6 @@ class Output:
 @dataclass(frozen=True)
 class Overview:
     name: str
-    date: date | None
     purpose: str
     boards: tuple[Board, ...]
     sections: tuple[Section, ...]
