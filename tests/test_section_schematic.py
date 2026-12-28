@@ -178,10 +178,39 @@ def test_sheet_without_the_board_version_or_a_date_is_rejected(light: Path) -> N
 
     messages = rejected(light)
 
-    assert 'section "Door sensor": its title block has revision "V2", but' in messages
-    assert 'section "Light driver": its title block has no revision' in messages
+    assert 'section "Door sensor": its title block has version "V2", but' in messages
+    assert 'section "Light driver": its title block has no version' in messages
     assert "top sheet: its title block has no date" in messages
     assert "3 problems found" in messages
+
+
+def test_drawing_sheet_that_does_not_print_the_version_and_date_is_rejected(light: Path) -> None:
+    board = light / "hardware" / "cupboard-light"
+    drawing_sheet = """(kicad_wks (version 20231118) (generator "pl_editor") (generator_version "9.0")
+        (setup (textsize 1.5 1.5) (linewidth 0.15) (textlinewidth 0.15)
+        (left_margin 10) (right_margin 10) (top_margin 10) (bottom_margin 10))
+        (tbtext "Page ${#}" (name "") (pos 50 10)))"""
+    (board / "plain.kicad_wks").write_text(drawing_sheet, encoding="utf-8")
+    replace_once(
+        board / "cupboard-light.kicad_pro", '"meta"', '"schematic": {"page_layout_descr_file": "plain.kicad_wks"},\n  "meta"'
+    )
+
+    messages = rejected(light)
+
+    assert 'top sheet: its page doesn\'t show the version and the date' in messages
+    assert 'section "Door sensor": its page doesn\'t show the version and the date' in messages
+    assert "4 problems found" in messages
+
+
+def test_variables_kicad_does_not_know_are_rejected(light: Path) -> None:
+    edit_sheet(light, "door-sensor", '(date "2026-12-27")', '(date "${ISSUED}")')
+    edit_sheet(light, "power-input", '"Expected Reading" "0 V"', '"Expected Reading" "${READING}"')
+
+    messages = rejected(light)
+
+    assert 'section "Door sensor": its title block\'s date has a variable that KiCad doesn\'t know, "${ISSUED}"' in messages
+    assert 'test point TP2: its expected reading has a variable that KiCad doesn\'t know, "${READING}"' in messages
+    assert "2 problems found" in messages
 
 
 def test_version_from_a_project_variable_is_accepted(light: Path) -> None:

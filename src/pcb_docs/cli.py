@@ -52,13 +52,11 @@ def _build(project: Path) -> int:
             if schematic:
                 rows, wiring_problems = wiring.read_wiring(schematic.parts)
                 boards_wiring.append((board, rows))
-                schematic_pdf, pdf_problems = export_pdf(kicad, path)
-                schematic_pdfs[path.with_name(f"{board.name}-schematic.pdf")] = schematic_pdf
+                pdf_of_schematic, pdf_problems = export_pdf(kicad, path)
+                if pdf_of_schematic:
+                    schematic_pdfs[path.with_name(f"{board.name}-schematic.pdf")] = pdf_of_schematic
                 board_problems += wiring_problems + pdf_problems
-                board_problems += section_schematic.check_test_points(schematic.parts)
-                board_problems += section_schematic.check_title_blocks(schematic.sheets, board)
-                if schematic_pdf:
-                    board_problems += section_schematic.check_page_sizes(schematic_pdf)
+                board_problems += section_schematic.check(schematic, pdf_of_schematic, board)
             problems += [problem.describe(board) for problem in board_problems]
     if problems:
         return _fail(problems)

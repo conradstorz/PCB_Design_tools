@@ -39,5 +39,7 @@ Both fields are needed on every test point. A part counts as a test point if its
 The build stops if a sheet, including the top sheet, breaks one of these rules. Set all three in KiCad's page settings:
 
 - The paper is US Letter, in either direction.
-- The title block's revision is the board's version in `overview.toml`, such as `V1`.
+- The title block's Revision field is the board's version in `overview.toml`, such as `V1`.
 - The title block has a date.
+
+If the project has its own drawing sheet, it must print the version and the date on every page.

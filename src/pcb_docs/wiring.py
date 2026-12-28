@@ -34,7 +34,7 @@ def read_wiring(parts: Iterable[Part]) -> tuple[list[Row], list[Problem]]:
     nets = {net for part in connectors for net in part.nets.values() if net}
     uses = Counter(net.signal for net in nets)  # Different sheets can use the same label for different nets.
     for part in connectors:
-        connector = f"connector {part.ref}" if part.section else f"top sheet, connector {part.ref}"
+        connector = part.described_as("connector")
         for name in part.fields:
             field = PIN_FIELD.fullmatch(name)
             if field and field[1] not in part.nets:

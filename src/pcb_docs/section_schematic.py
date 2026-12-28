@@ -8,27 +8,41 @@ from typing import Any
 from pypdf import PdfReader
 from pypdf.generic import Destination
 
-from pcb_docs.kicad import Part, Sheet, unescape
+from pcb_docs.kicad import Part, Schematic, Sheet, unescape
 from pcb_docs.model import Board, Problem
 
+READING = "Expected Reading"
+CALCULATED = "Calculated"
+UNKNOWN_VARIABLE = "${"  # KiCad replaces the variables that it knows.
 LETTER = (612, 792)  # Points, short side first.
 POINTS_PER_MM = 72 / 25.4
 SHEET_BOOKMARK = re.compile(r"(.*) \(Page [^()]*\)", re.DOTALL)  # Others list a sheet's symbols and labels.
 
 
-def check_test_points(parts: Iterable[Part]) -> list[Problem]:
+def check(schematic: Schematic, pdf: bytes | None, board: Board) -> list[Problem]:
+    problems = _check_test_points(schematic.parts) + _check_title_blocks(schematic.sheets, board)
+    if pdf:
+        problems += _check_pages(pdf, schematic.sheets)
+    return problems
+
+
+def _check_test_points(parts: Iterable[Part]) -> list[Problem]:
     problems = []
-    for part in parts:
-        if not _is_test_point(part):
-            continue
-        item = f"test point {part.ref}" if part.section else f"top sheet, test point {part.ref}"
-        if not part.text("Expected Reading"):
-            text = 'has no expected reading; fill in the field "Expected Reading"'
-            problems.append(Problem(text, part.section, item))
-        if part.text("Calculated").lower() not in ("yes", "no"):
-            text = 'its field "Calculated" must be yes or no, to say whether the expected reading was calculated'
+    for part in filter(_is_test_point, parts):
+        item = part.described_as("test point")
+        reading = part.text(READING)
+        if not reading:
+            problems.append(Problem(f'has no expected reading; fill in the field "{READING}"', part.section, item))
+        elif UNKNOWN_VARIABLE in reading:
+            problems.append(Problem(f"its expected reading {_unknown_variable(reading)}", part.section, item))
+        if part.text(CALCULATED).lower() not in ("yes", "no"):
+            text = f'its field "{CALCULATED}" must be yes or no, to say whether the expected reading was calculated'
             problems.append(Problem(text, part.section, item))
     return problems
+
+
+def _unknown_variable(text: str) -> str:
+    return f'has a variable that KiCad doesn\'t know, "{text}"'
 
 
 def _is_test_point(part: Part) -> bool:
@@ -36,39 +50,50 @@ def _is_test_point(part: Part) -> bool:
     return (
         part.symbol.startswith("TestPoint")
         or re.match(r"TP\d", part.ref) is not None
-        or "Expected Reading" in part.fields
+        or READING in part.fields
     )
 
 
-def check_title_blocks(sheets: Iterable[Sheet], board: Board) -> list[Problem]:
-    """Finds sheets whose page wouldn't show the board's version and a date."""
+def _check_title_blocks(sheets: Iterable[Sheet], board: Board) -> list[Problem]:
     problems = []
     for sheet in sheets:
         if not sheet.version:
-            text = f'its title block has no revision; set it to "{board.version}"'
+            text = f'its title block has no version; set "Revision" to "{board.version}" in KiCad\'s page settings'
             problems.append(_sheet_problem(text, sheet.path))
         elif board.version and sheet.version != board.version:
-            text = f'its title block has revision "{sheet.version}", but overview.toml has "{board.version}"'
+            text = f'its title block has version "{sheet.version}", but overview.toml has "{board.version}"'
             problems.append(_sheet_problem(text, sheet.path))
         if not sheet.date:
             problems.append(_sheet_problem("its title block has no date", sheet.path))
+        elif UNKNOWN_VARIABLE in sheet.date:
+            problems.append(_sheet_problem(f"its title block's date {_unknown_variable(sheet.date)}", sheet.path))
     return problems
 
 
-def check_page_sizes(pdf: bytes) -> list[Problem]:
+def _check_pages(pdf: bytes, sheets: Iterable[Sheet]) -> list[Problem]:
     reader = PdfReader(io.BytesIO(pdf))
     paths = dict(_sheet_pages(reader, reader.outline, ()))
+    # Joined, because the netlist doesn't tell a slash in a sheet's name from one between two sheets.
+    sheet_at = {"/".join(sheet.path): sheet for sheet in sheets}
     problems = []
     for number, page in enumerate(reader.pages):
-        width, height = float(page.mediabox.width), float(page.mediabox.height)
-        if all(abs(side - letter) < 1 for side, letter in zip(sorted((width, height)), LETTER, strict=True)):
+        sheet = sheet_at.get("/".join(paths[number])) if number in paths else None
+        if not sheet:
+            text = f"can't tell which sheet is on page {number + 1} of the section schematic"
+            problems.append(Problem(text))
             continue
-        size = f"{width / POINTS_PER_MM:.0f} × {height / POINTS_PER_MM:.0f} mm"
-        text = f"isn't US Letter, but {size}; change its paper size in KiCad's page settings"
-        if number in paths:
-            problems.append(_sheet_problem(text, paths[number]))
-        else:
-            problems.append(Problem(text, item=f"page {number + 1} of the section schematic"))
+        path = paths[number]
+        width, height = float(page.mediabox.width), float(page.mediabox.height)
+        if any(abs(side - letter) >= 1 for side, letter in zip(sorted((width, height)), LETTER, strict=True)):
+            size = f"{width / POINTS_PER_MM:.0f} × {height / POINTS_PER_MM:.0f} mm"
+            text = f"isn't US Letter, but {size}; change its paper size in KiCad's page settings"
+            problems.append(_sheet_problem(text, path))
+        # A project can have its own drawing sheet, which may leave these out.
+        printed = "".join(page.extract_text().split())
+        facts = {"version": sheet.version, "date": sheet.date}
+        if hidden := [f"the {name}" for name, fact in facts.items() if "".join(fact.split()) not in printed]:
+            text = f"its page doesn't show {' and '.join(hidden)}; add them to the project's drawing sheet"
+            problems.append(_sheet_problem(text, path))
     return problems
 
 

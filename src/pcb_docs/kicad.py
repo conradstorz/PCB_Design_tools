@@ -38,6 +38,10 @@ class Part:
     fields: dict[str, str]
     nets: dict[str, Net | None]  # By pin number. A pin with a no-connect flag has None.
 
+    def described_as(self, kind: str) -> str:
+        """Names the part in a problem. Its section, if it has one, is named separately."""
+        return f"{kind} {self.ref}" if self.section else f"top sheet, {kind} {self.ref}"
+
     def text(self, field: str) -> str:
         """The field's text, or nothing if the field is missing or empty."""
         text = " ".join(self.fields.get(field, "").split())
@@ -117,10 +121,10 @@ def read_schematic(kicad: Path, schematic: Path) -> tuple[Schematic | None, list
     return Schematic(parts, [_sheet(sheet) for sheet in root.iterfind("design/sheet")]), problems
 
 
-def export_pdf(kicad: Path, schematic: Path) -> tuple[bytes, list[Problem]]:
+def export_pdf(kicad: Path, schematic: Path) -> tuple[bytes | None, list[Problem]]:
     """Exports a PDF of every sheet. The top sheet is always first, whatever its page number is."""
     pdf, said = _export(kicad, schematic, "pdf", "--no-background-color")
-    return (pdf, []) if pdf else (b"", [Problem(f"KiCad can't make a PDF of {schematic}: {said}")])
+    return (pdf, []) if pdf else (None, [Problem(f"KiCad can't make a PDF of {schematic}: {said}")])
 
 
 def _export_netlist(kicad: Path, schematic: Path) -> tuple[bytes | None, str]:
