@@ -58,15 +58,6 @@ def test_wiring_table_shows_its_board_version_and_build_date(light: Path) -> Non
 
 
 @needs_kicad
-def test_drawn_board_says_the_agreement_check_was_not_run(light: Path) -> None:
-    result = pcb_docs(light)
-
-    assert result.returncode == 0, result.stderr
-    assert 'Board "cupboard-light"' in result.stdout
-    assert "agreement check was not run" in result.stdout
-
-
-@needs_kicad
 def test_a_successful_build_adds_only_its_outputs(light: Path) -> None:
     before = snapshot(light)
 
@@ -156,12 +147,12 @@ def test_connector_with_an_unusual_reference_is_still_listed(light: Path) -> Non
 
 @needs_kicad
 def test_characters_that_would_break_the_table_are_escaped(light: Path) -> None:
-    edit_sheet(light, "light-driver", '"LED strip -"', '"LED | strip *-*"')
+    edit_sheet(light, "light-driver", '"LED strip -"', '"LED strip | *-*"')
 
-    pcb_docs(light)
+    assert pcb_docs(light).returncode == 0
 
     text = (light / "hardware" / "cupboard-light-wiring.md").read_text(encoding="utf-8")
-    assert r"| LED \| strip \*-\* |" in text
+    assert r"| LED strip \| \*-\* |" in text
 
 
 @needs_kicad
@@ -264,6 +255,7 @@ def test_unconnected_pin_without_a_no_connect_flag_is_rejected(light: Path) -> N
 @needs_kicad
 def test_different_signals_with_the_same_label_are_told_apart(light: Path) -> None:
     edit_sheet(light, "light-driver", '(label "LIGHT-"', '(label "12V_IN"')
+    replace_once(light / "hardware" / "overview.toml", 'signal = "LIGHT-"', 'signal = "12V_IN"')
 
     signals = [row[2] for row in wiring_rows(light)]
 
@@ -302,7 +294,7 @@ def test_when_one_output_cannot_be_replaced_none_is(light: Path, blocked: str, b
         wiring_rows(light)
         (light / "hardware" / blocked).unlink()
         replace_once(light / "hardware" / "overview.toml", "It needs no controller.", "It has no controller.")
-        edit_sheet(light, "power-input", '"Pin 1 Destination" "12 V DC supply +"', '"Pin 1 Destination" "Supply +"')
+        edit_sheet(light, "power-input", '"Pin 1 Destination" "12 V DC supply +"', '"Pin 1 Destination" "12 V DC supply, red wire"')
     (light / "hardware" / blocked).mkdir()
 
     assert Path(blocked).name in rejected(light)

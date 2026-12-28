@@ -8,7 +8,7 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
-from pcb_docs import overview_pdf, section_schematic, wiring
+from pcb_docs import agreement, overview_pdf, section_schematic, wiring
 from pcb_docs.description import UnreadableDescription, load
 from pcb_docs.kicad import KicadNotFound, export_pdf, find_kicad, read_schematic
 
@@ -57,6 +57,7 @@ def _build(project: Path) -> int:
                     schematic_pdfs[path.with_name(f"{board.name}-schematic.pdf")] = pdf_of_schematic
                 board_problems += wiring_problems + pdf_problems
                 board_problems += section_schematic.check(schematic, pdf_of_schematic, board)
+                board_problems += agreement.check(overview, board, schematic)
             problems += [problem.describe(board) for problem in board_problems]
     if problems:
         return _fail(problems)
@@ -73,7 +74,7 @@ def _build(project: Path) -> int:
 
     for board in overview.boards:
         if board.drawn:
-            print(f'Board "{board.name}": the agreement check was not run, because it is not available yet.')
+            print(f'Board "{board.name}": the overview and the schematic agree.')
         else:
             print(
                 f'Board "{board.name}" is marked as not drawn yet: agreement check skipped, '

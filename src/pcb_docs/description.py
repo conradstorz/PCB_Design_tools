@@ -59,6 +59,7 @@ def load(path: Path) -> tuple[Overview, list[str]]:
     board_of = {section.name: section.board for section in sections}
 
     links = []
+    link_tables = []
     for table in top.tables("link", numbered=True):
         link = SectionLink(table.text("signal"), table.reference("from", board_of), table.reference("to", board_of))
         table.reject_unknown_keys()
@@ -78,6 +79,7 @@ def load(path: Path) -> tuple[Overview, list[str]]:
             )
             link = replace(link, target="")
         links.append(link)
+        link_tables.append(table)
     _reject_duplicates(
         (
             f'section link "{link.signal}" from "{link.source}" to "{link.target}"'
@@ -104,6 +106,9 @@ def load(path: Path) -> tuple[Overview, list[str]]:
     )
 
     power = _power_path(top, board_of)
+    for table, link in zip(link_tables, links, strict=True):
+        if link.signal in power.signals:
+            table.problem("is a power rail or GND, which the power path covers; delete this section link")
 
     outputs = []
     for table in top.tables("output", required=True, may_be_empty=True):

@@ -1,0 +1,81 @@
+# The mistake: the section link LAMP_LIT isn't in the schematic.
+
+name = "link-not-drawn"
+purpose = "Lights a lamp while a button is held down."
+
+[[board]]
+name = "link-not-drawn"
+version = "V1"
+schematic = "link-not-drawn/link-not-drawn.kicad_sch"
+
+[[section]]
+name = "Power input"
+board = "link-not-drawn"
+does = "Takes in 12 V from a fused supply."
+
+[[section]]
+name = "Button input"
+board = "link-not-drawn"
+does = "Makes BUTTON high while the button is pressed."
+
+[[section]]
+name = "Lamp driver"
+board = "link-not-drawn"
+does = "Switches the lamp."
+
+[[link]]
+signal = "BUTTON"
+from = "Button input"
+to = "Lamp driver"
+
+[[link]]
+signal = "LAMP_LIT"
+from = "Lamp driver"
+to = "Button input"
+
+[[off_board]]
+section = "Power input"
+signal = "+12V"
+to = "12 V DC supply"
+
+[[off_board]]
+section = "Power input"
+signal = "GND"
+to = "12 V DC supply"
+
+[[off_board]]
+section = "Button input"
+signal = "+12V"
+to = "Button"
+
+[[off_board]]
+section = "Button input"
+signal = "BUTTON"
+to = "Button"
+
+[[off_board]]
+section = "Lamp driver"
+signal = "+12V"
+to = "Lamp"
+
+[[off_board]]
+section = "Lamp driver"
+signal = "LAMP-"
+to = "Lamp"
+
+[power]
+source = "Bought 12 V DC supply"
+voltage = "12 V DC"
+fuse = "In the supply"
+
+[[power.rail]]
+name = "+12V"
+voltage = "12 V DC"
+from = "fuse"
+feeds = ["Button input", "Lamp driver"]
+
+[[output]]
+name = "Lamp"
+section = "Lamp driver"
+on_power_loss = "Goes dark."
+on_controller_failure = "Not affected: there is no controller."

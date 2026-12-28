@@ -75,11 +75,10 @@ def _check_title_blocks(sheets: Iterable[Sheet], board: Board) -> list[Problem]:
 def _check_pages(pdf: bytes, sheets: Iterable[Sheet]) -> list[Problem]:
     reader = PdfReader(io.BytesIO(pdf))
     paths = dict(_sheet_pages(reader, reader.outline, ()))
-    # Joined, because the netlist doesn't tell a slash in a sheet's name from one between two sheets.
-    sheet_at = {"/".join(sheet.path): sheet for sheet in sheets}
+    sheet_at = {sheet.path: sheet for sheet in sheets}
     problems = []
     for number, page in enumerate(reader.pages):
-        sheet = sheet_at.get("/".join(paths[number])) if number in paths else None
+        sheet = sheet_at.get(paths[number]) if number in paths else None
         if not sheet:
             text = f"can't tell which sheet is on page {number + 1} of the section schematic"
             problems.append(Problem(text))

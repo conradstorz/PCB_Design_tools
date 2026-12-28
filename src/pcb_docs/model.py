@@ -48,6 +48,11 @@ class PowerPath:
     fuse: str
     rails: tuple[Rail, ...]
 
+    @property
+    def signals(self) -> set[str]:
+        """The signals that carry power, and so aren't section links."""
+        return {"GND", *(rail.name for rail in self.rails)}
+
 
 @dataclass(frozen=True)
 class Output:
