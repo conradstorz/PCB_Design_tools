@@ -1,0 +1,87 @@
+# Overview description file for a project whose board is drawn.
+# pcb-docs reads this file and the schematic, and writes cupboard-light-overview.pdf and
+# cupboard-light-wiring.md beside this file. The workshop-fan example explains each entry,
+# and docs/schematic-fields.md explains the fields that the schematic needs.
+
+name = "cupboard-light"
+
+purpose = """
+Lights a cupboard while its door is open. A magnet on the door holds a reed switch in the enclosure closed; opening
+the door releases it, and the board turns on a 12 V LED strip. It needs no controller.
+"""
+
+[[board]]
+name = "cupboard-light"
+version = "V1"
+schematic = "cupboard-light/cupboard-light.kicad_sch"
+
+[[section]]
+name = "Power input"
+board = "cupboard-light"
+does = "Fuses the 12 V input."
+
+[[section]]
+name = "Door sensor"
+board = "cupboard-light"
+does = "Makes DOOR_OPEN high while the reed switch is open."
+
+[[section]]
+name = "Light driver"
+board = "cupboard-light"
+does = "Switches the LED strip. A resistor holds it off when its input isn't driven."
+
+[[link]]
+signal = "DOOR_OPEN"
+from = "Door sensor"
+to = "Light driver"
+
+[[off_board]]
+section = "Power input"
+signal = "12V_IN"
+to = "12 V DC supply"
+voltage = "12 V DC"
+
+[[off_board]]
+section = "Power input"
+signal = "GND"
+to = "12 V DC supply"
+
+[[off_board]]
+section = "Door sensor"
+signal = "DOOR_OPEN"
+to = "Reed switch"
+voltage = "6 V DC"
+
+[[off_board]]
+section = "Door sensor"
+signal = "GND"
+to = "Reed switch"
+
+[[off_board]]
+section = "Light driver"
+signal = "+12V"
+to = "LED strip"
+voltage = "12 V DC"
+
+[[off_board]]
+section = "Light driver"
+signal = "LIGHT-"
+to = "LED strip"
+voltage = "0 to 12 V DC"
+
+[power]
+source = "Bought 12 V DC supply, plugged into an outlet"
+voltage = "12 V DC"
+fuse = "0.8 A glass fuse, for an LED strip of 0.5 A or less"
+
+[[power.rail]]
+name = "+12V"
+voltage = "12 V DC"
+from = "fuse"
+feeds = ["Door sensor", "Light driver"]
+
+[[output]]
+name = "LED strip"
+section = "Light driver"
+on_power_loss = "Goes dark."
+on_controller_failure = "Not affected: there is no controller."

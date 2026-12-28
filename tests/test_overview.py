@@ -1,29 +1,11 @@
 """Runs pcb-docs on example projects and checks only what a designer would see."""
 
-import shutil
-import subprocess
 from datetime import date
 from pathlib import Path
 
 import pdfplumber
 import pytest
-
-REPO = Path(__file__).parent.parent
-EXAMPLES = REPO / "examples"
-PROJECTS = REPO / "tests" / "projects"
-
-
-def copy_project(source: Path, tmp_path: Path) -> Path:
-    project = tmp_path / source.name
-    shutil.copytree(source, project)
-    return project
-
-
-def pcb_docs(*arguments: Path) -> subprocess.CompletedProcess[str]:
-    command = shutil.which("pcb-docs")
-    assert command, "pcb-docs isn't installed; run the tests with: uv run pytest"
-    return subprocess.run([command, *map(str, arguments)], capture_output=True, encoding="utf-8")
-
+from command import EXAMPLES, PROJECTS, copy_project, pcb_docs, rejected, replace_once, snapshot
 
 @pytest.fixture
 def fan(tmp_path: Path) -> Path:
@@ -149,26 +131,9 @@ def test_signals_between_the_same_two_ends_share_a_line_and_are_all_named(tmp_pa
     assert squash("PROBE_1, PROBE_2, PROBE_3, PROBE_4 (up to 3.3 V DC)") in text
 
 
-def rejected(project: Path) -> str:
-    """Runs a build that must fail, and returns its messages."""
-    before = snapshot(project)
-    result = pcb_docs(project)
-    assert result.returncode == 1, result.stdout + result.stderr
-    assert "Traceback" not in result.stderr
-    assert snapshot(project) == before, "a failed build changed the project's files"
-    return result.stderr
-
-
-def snapshot(project: Path) -> dict[Path, bytes]:
-    return {path: path.read_bytes() for path in project.rglob("*") if path.is_file()}
-
-
 def edit(project: Path, old: str, new: str) -> None:
     """Changes one place in the project's description file."""
-    path = project / "hardware" / "overview.toml"
-    text = path.read_text(encoding="utf-8")
-    assert text.count(old) == 1, f"{old!r} must appear exactly once"
-    path.write_text(text.replace(old, new), encoding="utf-8")
+    replace_once(project / "hardware" / "overview.toml", old, new)
 
 
 def test_overview_longer_than_two_pages_is_rejected(tmp_path: Path) -> None:
@@ -263,17 +228,6 @@ def test_board_marked_not_drawn_but_with_a_schematic_is_rejected(fan: Path) -> N
 
     assert 'board "fan-controller"' in messages
     assert "marked as not drawn yet" in messages
-
-
-def test_drawn_board_says_the_agreement_check_was_not_run(fan: Path) -> None:
-    draw_schematic(fan)
-    edit(fan, "drawn = false", "drawn = true")
-
-    result = pcb_docs(fan)
-
-    assert result.returncode == 0, result.stderr
-    assert 'Board "fan-controller"' in result.stdout
-    assert "agreement check was not run" in result.stdout
 
 
 def test_link_to_an_unknown_section_is_named(tmp_path: Path) -> None:

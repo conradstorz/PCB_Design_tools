@@ -1,0 +1,182 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "370a21ce-1e68-5a57-aed2-2bdc58eb6240")
+	(paper "USLetter")
+	(title_block
+		(title "cupboard-light")
+		(date "2026-12-27")
+		(rev "V1")
+	)
+	(lib_symbols)
+	(wire
+		(pts
+			(xy 157.48 76.2)
+			(xy 182.88 76.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7858203f-39e7-5ad9-9e5b-c464321bcf05")
+	)
+	(text "Lights a cupboard while its door is open.\n+12V and GND go to every section and aren't drawn here.\nAn example for pcb-docs, not a proven design: check every part's datasheet before building it."
+		(exclude_from_sim no)
+		(at 20 25 0)
+		(effects
+			(font
+				(size 2 2)
+			)
+			(justify left top)
+		)
+		(uuid "b4da4170-6ee3-545a-93a2-4c654164eaff")
+	)
+	(sheet
+		(at 30.48 60.96)
+		(size 50.8 30.48)
+		(stroke
+			(width 0.25)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "cee3fa10-90fb-55f2-944f-3b724eef19e3")
+		(property "Sheetname" "Power input"
+			(at 30.48 59.96 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "power-input.kicad_sch"
+			(at 30.48 92.44 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "cupboard-light"
+				(path "/370a21ce-1e68-5a57-aed2-2bdc58eb6240"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 106.68 60.96)
+		(size 50.8 30.48)
+		(stroke
+			(width 0.25)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "49cf37cc-60ab-57b4-b42c-08c50faffef9")
+		(property "Sheetname" "Door sensor"
+			(at 106.68 59.96 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "door-sensor.kicad_sch"
+			(at 106.68 92.44 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left top)
+			)
+		)
+		(pin "DOOR_OPEN" output
+			(at 157.48 76.2 0)
+			(uuid "36f25019-4103-5353-9099-c8283b140c93")
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "cupboard-light"
+				(path "/370a21ce-1e68-5a57-aed2-2bdc58eb6240"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 182.88 60.96)
+		(size 50.8 30.48)
+		(stroke
+			(width 0.25)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "f470e0ef-bf70-5f63-86cb-19bedc64c513")
+		(property "Sheetname" "Light driver"
+			(at 182.88 59.96 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "light-driver.kicad_sch"
+			(at 182.88 92.44 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left top)
+			)
+		)
+		(pin "DOOR_OPEN" input
+			(at 182.88 76.2 180)
+			(uuid "5d0f29bb-89ab-55af-a8c4-e8f0257aeb74")
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "cupboard-light"
+				(path "/370a21ce-1e68-5a57-aed2-2bdc58eb6240"
+					(page "4")
+				)
+			)
+		)
+	)
+	(label "DOOR_OPEN"
+		(at 160.02 76.2 0)
+		(effects
+			(font
+				(size 2 2)
+			)
+			(justify left bottom)
+		)
+		(uuid "44e33e40-4919-5ecc-b71e-0b27e7e037c9")
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)
