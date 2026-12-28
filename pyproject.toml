@@ -20,10 +20,11 @@ packages = ["src/pcb_docs"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-rs"  # Says why a test was skipped, such as when KiCad isn't installed.
 
 [tool.mypy]
 strict = true
-files = ["src", "tests"]
+files = ["src", "tests", "tools"]
 
 [[tool.mypy.overrides]]
 module = "pdfplumber.*"

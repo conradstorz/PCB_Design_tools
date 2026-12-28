@@ -3,3 +3,6 @@ __pycache__/
 .mypy_cache/
 .pytest_cache/
 dist/
+*.kicad_prl
+*-backups/
+~*.lck

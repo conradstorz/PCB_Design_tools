@@ -1,0 +1,66 @@
+# Correct project whose connector and pin numbers would be out of order if sorted as text.
+
+name = "many-pins"
+purpose = "Joins a panel's cable to a lamp's."
+output = []
+
+[[board]]
+name = "many-pins"
+version = "V1"
+schematic = "many-pins/many-pins.kicad_sch"
+
+[[section]]
+name = "Joint"
+board = "many-pins"
+does = "Carries four signals straight across."
+
+[[off_board]]
+section = "Joint"
+signal = "LAMP_A"
+to = "Lamps"
+
+[[off_board]]
+section = "Joint"
+signal = "LAMP_B"
+to = "Lamps"
+
+[[off_board]]
+section = "Joint"
+signal = "LAMP_C"
+to = "Lamps"
+
+[[off_board]]
+section = "Joint"
+signal = "LAMP_D"
+to = "Lamps"
+
+[[off_board]]
+section = "Joint"
+signal = "LAMP_A"
+to = "Panel"
+
+[[off_board]]
+section = "Joint"
+signal = "LAMP_B"
+to = "Panel"
+
+[[off_board]]
+section = "Joint"
+signal = "LAMP_C"
+to = "Panel"
+
+[[off_board]]
+section = "Joint"
+signal = "LAMP_D"
+to = "Panel"
+
+[power]
+source = "The panel"
+voltage = "12 V DC"
+fuse = "In the panel"
+
+[[power.rail]]
+name = "LAMP_A"
+voltage = "12 V DC"
+from = "fuse"
+feeds = ["Joint"]

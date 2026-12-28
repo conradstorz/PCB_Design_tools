@@ -1,0 +1,67 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "4c7c7b22-c785-5905-97d5-cd3bf976d2b7")
+	(paper "USLetter")
+	(title_block
+		(title "many-pins")
+		(date "2026-12-27")
+		(rev "V1")
+	)
+	(lib_symbols)
+	(text "Joins a panel's cable to a lamp's."
+		(exclude_from_sim no)
+		(at 20 25 0)
+		(effects
+			(font
+				(size 2 2)
+			)
+			(justify left top)
+		)
+		(uuid "8cd43c80-b942-57eb-8989-6c18bed195d6")
+	)
+	(sheet
+		(at 30.48 60.96)
+		(size 50.8 30.48)
+		(stroke
+			(width 0.25)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "d3d12bb6-ede1-5cd9-9e47-ba411f0c9dd6")
+		(property "Sheetname" "Joint"
+			(at 30.48 59.96 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "joint.kicad_sch"
+			(at 30.48 92.44 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "many-pins"
+				(path "/4c7c7b22-c785-5905-97d5-cd3bf976d2b7"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

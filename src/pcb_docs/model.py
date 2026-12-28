@@ -1,4 +1,4 @@
-"""The facts in an overview description file."""
+"""The facts in an overview description file, and problems found on a board."""
 
 from dataclasses import dataclass
 
@@ -67,3 +67,17 @@ class Overview:
     off_board: tuple[OffBoardConnection, ...]
     power: PowerPath
     outputs: tuple[Output, ...]
+
+
+@dataclass(frozen=True)
+class Problem:
+    """Something wrong on a board's schematic."""
+
+    text: str
+    section: str = ""
+    item: str = ""
+
+    def describe(self, board: Board) -> str:
+        section = f'section "{self.section}"' if self.section else ""
+        place = ", ".join(filter(None, (f'board "{board.name}"', section, self.item)))
+        return f"{place}: {self.text}"

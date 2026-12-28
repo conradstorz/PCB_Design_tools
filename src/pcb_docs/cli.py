@@ -8,8 +8,9 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
+from pcb_docs import overview_pdf, wiring
 from pcb_docs.description import UnreadableDescription, load
-from pcb_docs.overview_pdf import render
+from pcb_docs.kicad import KicadNotFound, find_kicad, read_schematic
 
 
 def main() -> int:
@@ -32,23 +33,42 @@ def _build(project: Path) -> int:
     except UnreadableDescription as error:
         return _fail([str(error)])
 
-    pdf, layout_problems = render(overview, built=date.today())
+    built = date.today()
+    pdf, layout_problems = overview_pdf.render(overview, built)
     problems += layout_problems
+
+    # A missing schematic is already reported.
+    drawn = [board for board in overview.boards if board.drawn and (hardware / board.schematic).is_file()]
+    boards_wiring = []
+    try:
+        kicad = find_kicad() if drawn else Path()
+    except KicadNotFound as error:
+        problems.append(str(error))
+    else:
+        for board in drawn:
+            parts, schematic_problems = read_schematic(kicad, hardware / board.schematic)
+            rows, wiring_problems = wiring.read_wiring(parts)
+            boards_wiring.append((board, rows))
+            problems += [problem.describe(board) for problem in schematic_problems + wiring_problems]
     if problems:
         return _fail(problems)
 
-    output = hardware / f"{overview.name}-overview.pdf"
+    outputs = {hardware / f"{overview.name}-overview.pdf": pdf}
+    if drawn:
+        table = wiring.render(overview.name, boards_wiring, built)
+        outputs[hardware / f"{overview.name}-wiring.md"] = table.encode()
     try:
-        _replace(output, pdf)
-    except OSError as error:
-        return _fail([f"can't write {output}: {error.strerror}. If it is open in another program, close it"])
+        _replace_all(outputs)
+    except CantReplace as error:
+        return _fail([str(error)])
 
     for board in overview.boards:
         if board.drawn:
             print(f'Board "{board.name}": the agreement check was not run, because it is not available yet.')
         else:
-            print(f'Board "{board.name}" is marked as not drawn yet: agreement check skipped.')
-    print(f"Wrote {output}")
+            print(f'Board "{board.name}" is marked as not drawn yet: agreement check skipped, no wiring table made.')
+    for output in outputs:
+        print(f"Wrote {output}")
     return 0
 
 
@@ -58,6 +78,28 @@ def _fail(problems: list[str]) -> int:
     count = "1 problem" if len(problems) == 1 else f"{len(problems)} problems"
     print(f"{count} found. No files were changed.", file=sys.stderr)
     return 1
+
+
+class CantReplace(Exception):
+    """An output couldn't be written, and every earlier output is still as it was."""
+
+
+def _replace_all(outputs: dict[Path, bytes]) -> None:
+    """Writes every file or, on any error, leaves all the earlier ones as they were."""
+    earlier: dict[Path, bytes | None] = {}
+    for path, content in outputs.items():
+        try:
+            before = path.read_bytes() if path.exists() else None
+            _replace(path, content)
+        except OSError as error:
+            for done, old in earlier.items():
+                if old is None:
+                    done.unlink()
+                else:
+                    _replace(done, old)
+            reason = f"can't write {path}: {error.strerror}. If it is open in another program, close it"
+            raise CantReplace(reason) from None
+        earlier[path] = before
 
 
 def _replace(path: Path, content: bytes) -> None:
