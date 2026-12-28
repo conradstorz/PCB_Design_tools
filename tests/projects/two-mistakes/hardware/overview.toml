@@ -1,0 +1,53 @@
+# Deliberate mistake: the schematic is missing, and the section link goes to an unknown section.
+
+name = "two-mistakes"
+purpose = "Lights a cupboard while its door is open."
+
+[[board]]
+name = "two-mistakes"
+version = "V1"
+schematic = "two-mistakes/two-mistakes.kicad_sch"
+
+[[section]]
+name = "Power supply"
+board = "two-mistakes"
+does = "Fuses the 12 V input."
+
+[[section]]
+name = "Lamp driver"
+board = "two-mistakes"
+does = "Switches the lamp from a door switch."
+
+[[link]]
+signal = "DOOR_OPEN"
+from = "Power supply"
+to = "Lamp drivr"
+
+[[off_board]]
+section = "Power supply"
+signal = "12V_IN"
+to = "12 V DC supply"
+voltage = "12 V DC"
+
+[[off_board]]
+section = "Lamp driver"
+signal = "LAMP+"
+to = "Lamp"
+voltage = "12 V DC"
+
+[power]
+source = "Bought 12 V DC supply"
+voltage = "12 V DC"
+fuse = "Plain glass fuse, rating TBD"
+
+[[power.rail]]
+name = "+12V"
+voltage = "12 V DC"
+from = "fuse"
+feeds = ["Lamp driver"]
+
+[[output]]
+name = "Lamp"
+section = "Lamp driver"
+on_power_loss = "Goes dark."
+on_controller_failure = "Not affected: there is no controller."

@@ -1,0 +1,116 @@
+# Overview description file for a project whose board isn't drawn yet.
+# pcb-docs reads this file and writes workshop-fan-overview.pdf beside it.
+
+name = "workshop-fan"   # Used in the output file name: letters, digits, - _ and .
+
+purpose = """
+Keeps a small workshop from overheating. A wall probe measures the air temperature, and the board
+runs a small guarded 12 V fan while it is too warm. It reports the temperature over Wi-Fi, so it
+uses a controller instead of a simple thermostat.
+"""
+
+# One [[board]] for each board in the project.
+[[board]]
+name = "fan-controller"
+version = "V1"
+schematic = "fan-controller/fan-controller.kicad_sch"   # Relative to this folder.
+drawn = false   # The board isn't drawn yet. Delete this line once the schematic exists.
+
+# One [[section]] for each part of a board that does one function, in the order to draw them.
+[[section]]
+name = "Power supply"
+board = "fan-controller"
+does = "Fuses the 12 V input and makes 5 V."
+
+[[section]]
+name = "Controller"
+board = "fan-controller"
+does = "ESP32 dev board. Runs the fan and reports over Wi-Fi."
+
+[[section]]
+name = "Temperature input"
+board = "fan-controller"
+does = "Turns the probe's resistance into a voltage."
+
+[[section]]
+name = "Fan driver"
+board = "fan-controller"
+does = "Switches the fan. A resistor holds it off when its input floats."
+
+# One [[link]] for each signal between two sections of the same board.
+# Leave out power rails and GND: they belong to the power path below.
+[[link]]
+signal = "TEMP_SENSE"
+from = "Temperature input"
+to = "Controller"
+
+[[link]]
+signal = "FAN_ON"
+from = "Controller"
+to = "Fan driver"
+
+# One [[off_board]] for each signal between a section and something not on the board.
+[[off_board]]
+section = "Power supply"
+signal = "12V_IN"
+to = "12 V DC supply"
+voltage = "12 V DC"   # Optional.
+
+[[off_board]]
+section = "Power supply"
+signal = "GND"
+to = "12 V DC supply"
+
+[[off_board]]
+section = "Temperature input"
+signal = "PROBE"
+to = "Temperature probe on the wall"
+voltage = "up to 3.3 V DC"
+
+[[off_board]]
+section = "Temperature input"
+signal = "GND"
+to = "Temperature probe on the wall"
+
+[[off_board]]
+section = "Fan driver"
+signal = "FAN+"
+to = "Fan"
+voltage = "12 V DC"
+
+[[off_board]]
+section = "Fan driver"
+signal = "FAN-"
+to = "Fan"
+
+[power]
+source = "Bought 12 V DC supply, plugged into an outlet"
+voltage = "12 V DC"
+fuse = "Plain glass fuse, rating TBD until the fan's current is measured"
+
+# One [[power.rail]] for each rail. "from" is "fuse" or the name of another rail.
+[[power.rail]]
+name = "+12V"
+voltage = "12 V DC"
+from = "fuse"
+feeds = ["Power supply", "Fan driver"]
+
+[[power.rail]]
+name = "+5V"
+voltage = "5 V DC"
+from = "+12V"
+feeds = ["Controller"]
+
+[[power.rail]]
+name = "+3V3"
+voltage = "3.3 V DC"
+from = "+5V"
+feeds = ["Temperature input"]
+
+# One [[output]] for everything the project switches or drives.
+# If there are none, write  output = []  near the top of the file, above the first [[board]].
+[[output]]
+name = "Fan"
+section = "Fan driver"
+on_power_loss = "Stops."
+on_controller_failure = "Stops: the resistor holds the driver off when the controller resets, and the watchdog resets a crashed controller."
