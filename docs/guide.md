@@ -20,7 +20,7 @@ uvx --from git+https://github.com/conradstorz/PCB_Design_tools pcb-docs .
 
 | Example | Shows |
 |---|---|
-| [workshop-fan](https://github.com/conradstorz/PCB_Design_tools/tree/main/examples/workshop-fan) | A board that isn't drawn yet. Its `overview.toml` explains each entry. |
+| [workshop-fan](https://github.com/conradstorz/PCB_Design_tools/tree/main/examples/workshop-fan) | A board that isn't drawn yet. Its `overview.toml` explains the entries. |
 | [cupboard-light](https://github.com/conradstorz/PCB_Design_tools/tree/main/examples/cupboard-light) | One drawn board, with every custom field. |
 | [desk-bell](https://github.com/conradstorz/PCB_Design_tools/tree/main/examples/desk-bell) | Two drawn boards, joined by board links. |
 
@@ -45,7 +45,7 @@ uvx --from git+https://github.com/conradstorz/PCB_Design_tools pcb-docs .
 [Schematic fields](https://github.com/conradstorz/PCB_Design_tools/blob/main/docs/schematic-fields.md) has the full rules. In short:
 
 - **Sheet names:** draw one sheet for each section, directly below the top sheet, and give it exactly the section's name in `overview.toml`. To continue a section on another sheet, add a number: `Light driver (2)`.
-- **Connector fields:** give each connected pin the fields `Pin 1 Voltage`, `Pin 1 Wire Color` and `Pin 1 Destination`, with the pin's own number. The destination starts with the connection's `to` in `overview.toml`, or with the other board's name for a board link. Give the pin's net a label or power symbol. Put a no-connect flag on each unused pin.
+- **Connector fields:** give each connected pin the fields `Pin 1 Voltage`, `Pin 1 Wire Color` and `Pin 1 Destination`, with the pin's own number. The destination is the connection's `to` in `overview.toml`, or the other board's name for a board link. After it you can add only a `+` or `-`, a comma and details, or both: `LED strip +` or `LED strip, wire 1`. Give the pin's net a label or power symbol. Put a no-connect flag on each unused pin.
 - **Test point fields:** give each test point an `Expected Reading`, and `Calculated` with `yes` or `no`.
 - **Every sheet:** use US Letter paper, and fill in the title block's date and Revision. The Revision is the board's version in `overview.toml`, such as `V1`.
 
