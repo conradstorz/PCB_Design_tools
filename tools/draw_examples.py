@@ -467,7 +467,10 @@ def desk() -> Board:
         "An example for pcb-docs, not a proven design: check every part's datasheet before building it.",
     )
 
-    explanation = "SW1 connects PRESSED to +12V while it is held down. The buzzer board pulls PRESSED low otherwise."
+    explanation = (
+        "SW1 connects PRESSED to +12V while it is held down. The buzzer board pulls PRESSED low otherwise.\n"
+        "WARNING: J1 has no protection against swapped wires. Check them against the buzzer board's J2 before connecting power."
+    )
     button = board.section("Button", (30.48, 60.96), explanation, {"PRESSED": ("output", "right", 15.24)})
     cable = {
         1: ("12 V DC", "red", "buzzer, J2 pin 1"),
@@ -546,7 +549,8 @@ def buzzer() -> Board:
         "Buzzer driver",
         (106.68, 60.96),
         "Q1 connects the buzzer to GND while PRESSED is high. R1 and R2 halve 12 V, so its gate gets 6 V.\n"
-        "R2 also holds Q1 off when the button is released or the desk board isn't connected.",
+        "R2 also holds Q1 off when the button is released or the desk board isn't connected.\n"
+        "WARNING: J2 has no protection against swapped wires. Check them against the desk board's J1 before connecting power.",
         {},
     )
     cable = {

@@ -65,7 +65,7 @@ class _Row:
 class _FarEnd:
     lines: list[str]
     rows: list[_Row]
-    on_board: bool = False  # The box is a section of another board.
+    other_board: bool = False  # The box is a section of another board, and not something outside the project.
     top: float = 0.0
     bottom: float = 0.0
 
@@ -333,7 +333,7 @@ class BoardDiagram(Flowable):
             does_top = box.top + PAD + len(box.name_lines) * LEADING
             self._text(box.does_lines, SECTION_LEFT + PAD, does_top)
             for far_end in box.far_ends:
-                fill = OTHER_BOARD_FILL if far_end.on_board else white
+                fill = OTHER_BOARD_FILL if far_end.other_board else white
                 self._box(0, far_end.top, FAR_END_RIGHT, far_end.bottom, fill)
                 self._text(far_end.lines, PAD, far_end.top + PAD)
                 for row in far_end.rows:

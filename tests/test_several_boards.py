@@ -86,6 +86,12 @@ def test_overview_shows_each_connection_between_boards_on_both_boards(fan: Path)
             ['"FAN-"', 'another board of this project, "display"', "as a [[board_link]]"],
             id="off-board connection to another board",
         ),
+        pytest.param(
+            'signal = "FAN-"\nto = "Fan"',
+            'signal = "FAN-"\nto = "Display"',
+            ['"FAN-"', 'another board of this project, "display"', "as a [[board_link]]"],
+            id="off-board connection to another board in other capitals",
+        ),
         pytest.param('"SHOW"', '"' + "S" * 40 + '"', ["board link", "S" * 40, "too long"], id="name too long"),
     ],
 )

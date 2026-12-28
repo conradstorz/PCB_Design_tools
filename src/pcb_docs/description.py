@@ -146,7 +146,8 @@ def load(path: Path) -> tuple[Overview, list[str]]:
         if not connection.signal:
             continue
         other_boards = board_names - {board_of.get(connection.section)}
-        if other_board := next((name for name in other_boards if goes_to(connection.far_end, name)), ""):
+        far_end = connection.far_end.lower()  # Other capitals must not keep it from being compared on that board.
+        if other_board := next((name for name in sorted(other_boards) if goes_to(far_end, name.lower())), ""):
             table.problem(f'goes to another board of this project, "{other_board}"; list it as a [[board_link]] instead')
             misplaced_board_links.append(BoardLink(connection.signal, connection.section, "", connection.voltage))
             continue

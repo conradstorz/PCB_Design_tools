@@ -169,15 +169,17 @@ class _Comparison:
             Problem(
                 "is in overview.toml, but no connector in the section has it",
                 connection.section,
-                f"{kind} {_connection(connection.signal, connection.far_end)}",
+                f"{self._kind(connection)} {_connection(connection.signal, connection.far_end)}",
             )
             for connection in self._off_board
-            for kind in ("board link" if connection in self._board_links else "off-board connection",)
             if connection.section in self._described
             and connection.section not in self._unreadable
             and connection not in confirmed
         ]
         return missing + problems
+
+    def _kind(self, connection: OffBoardConnection) -> str:
+        return "board link" if connection in self._board_links else "off-board connection"
 
     def _off_board_pins(self) -> Iterator[_Pin]:
         for part in filter(is_connector, self._schematic.parts):

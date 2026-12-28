@@ -1481,7 +1481,7 @@
 		)
 		(uuid "d106fc6b-e4fb-525a-af70-badc9b9898e0")
 	)
-	(text "Q1 connects the buzzer to GND while PRESSED is high. R1 and R2 halve 12 V, so its gate gets 6 V.\nR2 also holds Q1 off when the button is released or the desk board isn't connected."
+	(text "Q1 connects the buzzer to GND while PRESSED is high. R1 and R2 halve 12 V, so its gate gets 6 V.\nR2 also holds Q1 off when the button is released or the desk board isn't connected.\nWARNING: J2 has no protection against swapped wires. Check them against the desk board's J1 before connecting power."
 		(exclude_from_sim no)
 		(at 20 25 0)
 		(effects

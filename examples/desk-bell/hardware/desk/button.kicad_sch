@@ -1148,7 +1148,7 @@
 		)
 		(uuid "0c8967fb-5705-5e4e-b4f9-84260df8a080")
 	)
-	(text "SW1 connects PRESSED to +12V while it is held down. The buzzer board pulls PRESSED low otherwise."
+	(text "SW1 connects PRESSED to +12V while it is held down. The buzzer board pulls PRESSED low otherwise.\nWARNING: J1 has no protection against swapped wires. Check them against the buzzer board's J2 before connecting power."
 		(exclude_from_sim no)
 		(at 20 25 0)
 		(effects
