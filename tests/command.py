@@ -60,9 +60,9 @@ def edit_overview(project: Path, old: str, new: str) -> None:
     replace_once(project / "hardware" / "overview.toml", old, new)
 
 
-def edit_sheet(project: Path, sheet: str, old: str, new: str) -> None:
-    """Changes one place in one of the cupboard light's schematic files."""
-    replace_once(project / "hardware" / "cupboard-light" / f"{sheet}.kicad_sch", old, new)
+def edit_sheet(project: Path, sheet: str, old: str, new: str, board: str = "cupboard-light") -> None:
+    """Changes one place in one of a board's schematic files."""
+    replace_once(project / "hardware" / board / f"{sheet}.kicad_sch", old, new)
 
 
 class PdfPages:

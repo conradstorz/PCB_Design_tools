@@ -5,12 +5,15 @@ import io
 import os
 import sys
 import tempfile
+from collections.abc import Iterator
 from datetime import date
+from itertools import combinations
 from pathlib import Path
 
 from pcb_docs import agreement, overview_pdf, section_schematic, wiring
 from pcb_docs.description import UnreadableDescription, load
 from pcb_docs.kicad import KicadNotFound, export_pdf, find_kicad, read_schematic
+from pcb_docs.model import Overview
 
 
 def main() -> int:
@@ -39,8 +42,9 @@ def _build(project: Path) -> int:
 
     # A missing schematic is already reported.
     drawn = [board for board in overview.boards if board.drawn and (hardware / board.schematic).is_file()]
-    boards_wiring = []
+    boards_wiring = {}
     schematic_pdfs = {}
+    schematics = {}
     try:
         kicad = find_kicad() if drawn else Path()
     except KicadNotFound as error:
@@ -50,8 +54,9 @@ def _build(project: Path) -> int:
             path = hardware / board.schematic
             schematic, board_problems = read_schematic(kicad, path)
             if schematic:
+                schematics[board.name] = schematic
                 rows, wiring_problems = wiring.read_wiring(schematic.parts)
-                boards_wiring.append((board, rows))
+                boards_wiring[board.name] = rows
                 pdf_of_schematic, pdf_problems = export_pdf(kicad, path)
                 if pdf_of_schematic:
                     schematic_pdfs[path.with_name(f"{board.name}-schematic.pdf")] = pdf_of_schematic
@@ -59,12 +64,13 @@ def _build(project: Path) -> int:
                 board_problems += section_schematic.check(schematic, pdf_of_schematic, board)
                 board_problems += agreement.check(overview, board, schematic)
             problems += [problem.describe(board) for problem in board_problems]
+        problems += agreement.check_pin_counts(overview, schematics)
     if problems:
         return _fail(problems)
 
     outputs = {hardware / f"{overview.name}-overview.pdf": pdf}
     if drawn:
-        table = wiring.render(overview.name, boards_wiring, built)
+        table = wiring.render(overview.name, overview.boards, boards_wiring, built)
         outputs[hardware / f"{overview.name}-wiring.md"] = table.encode()
         outputs |= schematic_pdfs
     try:
@@ -78,11 +84,27 @@ def _build(project: Path) -> int:
         else:
             print(
                 f'Board "{board.name}" is marked as not drawn yet: agreement check skipped, '
-                "no wiring table or section schematic made."
+                "no wiring rows or section schematic made."
             )
+    for notice in _unchecked_board_links(overview):
+        print(notice)
     for output in outputs:
         print(f"Wrote {output}")
     return 0
+
+
+def _unchecked_board_links(overview: Overview) -> Iterator[str]:
+    """Says which board links weren't compared with the schematics at both of their ends."""
+    linked = [{overview.board_of(link.source), overview.board_of(link.target)} for link in overview.board_links]
+    for one, other in combinations(overview.boards, 2):
+        if {one.name, other.name} not in linked or (one.drawn and other.drawn):
+            continue
+        links = f'Board links between "{one.name}" and "{other.name}"'
+        if one.drawn or other.drawn:
+            drawn, undrawn = (one, other) if one.drawn else (other, one)
+            yield f'{links} were checked only on "{drawn.name}", because "{undrawn.name}" isn\'t drawn yet.'
+        else:
+            yield f"{links} were not checked: neither board is drawn yet."
 
 
 def _fail(problems: list[str]) -> int:

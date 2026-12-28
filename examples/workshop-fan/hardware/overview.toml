@@ -49,7 +49,8 @@ signal = "FAN_ON"
 from = "Controller"
 to = "Fan driver"
 
-# One [[off_board]] for each signal between a section and something not on the board.
+# One [[off_board]] for each signal between a section and something not on the board. A project with
+# several boards lists the signals between them as [[board_link]]; see the desk-bell example.
 [[off_board]]
 section = "Power supply"
 signal = "12V_IN"

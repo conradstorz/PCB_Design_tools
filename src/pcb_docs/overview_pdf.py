@@ -54,6 +54,7 @@ def render(overview: Overview, built: date) -> tuple[bytes, list[str]]:
     """Makes the PDF, and lists anything that doesn't fit. Use the PDF only if that list is empty."""
     problems = [text for board in overview.boards for text in BoardDiagram(board, overview, WIDTH).problems]
     problems += problems_in_undrawn_names(overview, WIDTH)
+    problems = list(dict.fromkeys(problems))  # A board link is drawn on both of its boards.
     # Diagrams and tables read best in one piece, so split them between pages only if that's needed to fit.
     for split_diagrams, split_tables in ((False, False), (False, True), (True, False), (True, True)):
         try:
@@ -99,6 +100,8 @@ def _build(
 
 def _content(overview: Overview, split_diagrams: bool, split_tables: bool) -> list[Flowable]:
     legend = "Off-board connections are on the left. Section links are on the right; arrows show signal direction."
+    if overview.board_links:
+        legend += " Shaded boxes on the left are sections of the project's other boards."
     content: list[Flowable] = [
         Paragraph(escape(f"Functional overview: {overview.name}"), TITLE),
         Paragraph(escape(overview.purpose), BODY),

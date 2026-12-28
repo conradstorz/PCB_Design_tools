@@ -1,6 +1,6 @@
 # Schematic fields
 
-`pcb-docs` reads wiring facts and expected readings from custom fields on the schematic's symbols. The names must match exactly, including capitals. `examples/cupboard-light` uses all of them.
+`pcb-docs` reads wiring facts and expected readings from custom fields on the schematic's symbols. The names must match exactly, including capitals. `examples/cupboard-light` uses all of them, and `examples/desk-bell` shows a project with two boards.
 
 ## Connectors
 
@@ -36,6 +36,11 @@ The build stops if `overview.toml` and a drawn board's schematic differ in one o
 - **Section links:** a net with parts in two or more sections is a section link, and its label is the signal. The direction isn't compared. If a signal joins three or more sections, list enough links to join them all; you don't need one for every pair.
 - **Power:** GND and each `[[power.rail]]` name aren't section links, so don't list them as links. If the build reports a power rail as a link, add the rail to the power path under the name it has in the schematic.
 - **Off-board connections:** each connected connector pin needs an `[[off_board]]` entry with the same section and signal, GND and power rails included. Pins with the same signal and far end share one entry. The pin's destination must be the entry's `to`, and can add a `+` or `-`, a comma and details, or both: `LED strip +` and `LED strip, wire 1` match `LED strip`, but `LED strip 2` and `LED strip (left)` don't.
+- **Board links:** a connector pin that is wired to another board of the project needs a `[[board_link]]` entry instead of an `[[off_board]]` one, GND and power rails included. The signal must have the same name on both boards. At each end, the pin's destination must be the other board's name, and can add details in the same way: `buzzer, J2 pin 1` matches the board `buzzer`. Every drawn board is compared, so a signal that is missing at either end stops the build. Both boards must also have the same number of pins for the signal, so give each wire its own pin at both ends. The build doesn't check which section or pin of the other board the destination names: check those in the wiring table.
+
+Give each section a name that no other section in the project has, also not on another board.
+
+If a board has `drawn = false`, nothing on it is compared. Its board links are compared only on the other board, if that one is drawn, and the build says so.
 
 Voltages, the power path and the outputs aren't compared.
 

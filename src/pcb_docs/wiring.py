@@ -2,7 +2,7 @@
 
 import re
 from collections import Counter
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 
@@ -81,24 +81,34 @@ def _numeric_order(name: str) -> list[tuple[bool, int, str]]:
     return [(False, int(piece), "") if piece[0] in "0123456789" else (True, 0, piece) for piece in pieces]
 
 
-def render(project: str, wiring: list[tuple[Board, list[Row]]], built: date) -> str:
+def render(project: str, boards: Sequence[Board], wiring: Mapping[str, list[Row]], built: date) -> str:
+    """Makes the table from each drawn board's rows, by the board's name.
+
+    In a project with several boards, each row names its board, because two boards can both have a J1.
+    """
+    several = len(boards) > 1
+    heading = ("Board", *HEADING) if several else HEADING
     lines = [
         f"# Wiring table: {project}",
         "",
         f"Made from the schematic by pcb-docs on {built}. To change it, change the schematic and build again.",
     ]
-    for board, rows in wiring:
+    for board in boards:
         lines += ["", f"## Board: {board.name} {board.version}", ""]
+        if not board.drawn:
+            lines.append("This board isn't drawn yet, so its connectors aren't listed.")
+            continue
+        rows = wiring[board.name]
         if not rows:
             lines.append("This board has no connectors.")
             continue
-        lines += [_line(HEADING), "|" + "---|" * len(HEADING)]
+        lines += [_line(heading), "|" + "---|" * len(heading)]
         for row in rows:
             if row.signal:
                 facts = (row.signal, row.voltage, row.color, row.destination)
             else:
                 facts = ("unused", "–", "–", "–")
-            lines.append(_line((row.connector, row.pin, *facts)))
+            lines.append(_line((*([board.name] if several else []), row.connector, row.pin, *facts)))
     return "\n".join(lines) + "\n"
 
 

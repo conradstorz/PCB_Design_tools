@@ -41,6 +41,10 @@ _Avoid_: Pinout, connection list
 A connection between a section and something not on the same board.
 _Avoid_: External connection
 
+**Board link**:
+An off-board connection between sections of two boards in the same project.
+_Avoid_: Interconnect, inter-board connection
+
 **Section link**:
 A connection between two sections of the same board.
 _Avoid_: Internal connection
