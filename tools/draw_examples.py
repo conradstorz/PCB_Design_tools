@@ -108,11 +108,13 @@ def library_symbol(lib_id: str) -> Node:
     return symbol
 
 
-def pin_positions(symbol: Node) -> dict[str, Point]:
+def pin_positions(symbol: Node, unit: int = 1) -> dict[str, Point]:
+    """The pins of one unit of the symbol, and those that all its units share."""
     return {
         children(pin, "number")[0][1]: (float(children(pin, "at")[0][1]), float(children(pin, "at")[0][2]))
-        for unit in children(symbol, "symbol")
-        for pin in children(unit, "pin")
+        for drawing in children(symbol, "symbol")
+        if int(drawing[1].split("_")[-2]) in (0, unit)
+        for pin in children(drawing, "pin")
     }
 
 
@@ -178,7 +180,7 @@ class Sheet:
         self.board = board
         self.title = title
         self.path = path
-        self.file_name = re.sub(r"\W+", "-", title.lower()) + ".kicad_sch" if path else f"{title}.kicad_sch"
+        self.file_name = re.sub(r"\W+", "-", title.lower()).strip("-") + ".kicad_sch" if path else f"{title}.kicad_sch"
         self.symbols: dict[str, Node] = {}
         self.items: list[Node] = []
         self.segments: list[tuple[Point, Point]] = []
@@ -210,6 +212,7 @@ class Sheet:
         fields: dict[str, tuple[str, Point, bool]] | None = None,
         ref_at: Point = (3, -1.5),
         value_at: Point = (3, 1.5),
+        unit: int = 1,
     ) -> dict[str, Point]:
         """Places a part and returns where its pins are.
 
@@ -221,8 +224,8 @@ class Sheet:
         item: Node = ["symbol", ["lib_id", Q(lib_id)], ["at", *at, 0 if turn == "mirror" else turn]]
         if turn == "mirror":
             item.append(["mirror", "y"])
-        item += [["unit", 1], ["exclude_from_sim", "no"], ["in_bom", "yes"], ["on_board", "yes"], ["dnp", "no"]]
-        item.append(["uuid", self._uid("part", ref)])
+        item += [["unit", unit], ["exclude_from_sim", "no"], ["in_bom", "yes"], ["on_board", "yes"], ["dnp", "no"]]
+        item.append(["uuid", self._uid("part", ref, *([unit] if unit > 1 else []))])
         # KiCad turns a field's text with its part, so undo that to keep all text upright and to the right.
         side = "right" if turn in (180, "mirror") else "left"
         angle = 90 if turn in (90, 270) else 0
@@ -239,7 +242,7 @@ class Sheet:
             item.append([*entry, effects(TEXT, side)])
         item.append(["property", Q("Footprint"), Q(footprint), ["at", *at, 0], ["hide", "yes"], effects()])
         pins = {}
-        for number, (x, y) in pin_positions(symbol).items():
+        for number, (x, y) in pin_positions(symbol, unit).items():
             if turn == "mirror":
                 x = -x
             else:
@@ -248,7 +251,8 @@ class Sheet:
             pins[number] = (round(at[0] + x, 2), round(at[1] - y, 2))
             item.append(["pin", Q(number), ["uuid", self._uid("pin", ref, number)]])
         path = Q(f"/{self.board.uid('root')}{self.path}")
-        item.append(["instances", ["project", Q(self.board.name), ["path", path, ["reference", Q(ref)], ["unit", 1]]]])
+        instance = ["path", path, ["reference", Q(ref)], ["unit", unit]]
+        item.append(["instances", ["project", Q(self.board.name), instance]])
         self.items.append(item)
         self.pins += pins.values()
         return pins
@@ -472,7 +476,115 @@ def many_pins() -> Board:
     return board
 
 
+def lamp(project: str, power_light: bool = False, continued: bool = False, shared_part: bool = False) -> Board:
+    """A test project's board, on which a button lights a lamp.
+
+    It can have a section that lights an LED, a second sheet for the lamp driver, or a part with one half in
+    each of two sections.
+    """
+    board = Board(REPO / f"tests/projects/{project}/hardware/{project}", "Lights a lamp while a button is held down.")
+
+    power = board.section("Power input", (20.32, 60.96), "Takes in 12 V from a fused supply.", {})
+    supply = {1: ("12 V DC", CABLE, "12 V DC supply +"), 2: ("0 V", CABLE, "12 V DC supply -")}
+    j1 = power.connector("J1", "Connector:Conn_01x02_Pin", "12 V IN", (101.6, 76.2), header(2), supply)
+    power.wire(j1["1"], (137.16, j1["1"][1]), (157.48, j1["1"][1]))
+    power.power("+12V", (137.16, j1["1"][1]))
+    power.power_flag((157.48, j1["1"][1]))
+    power.wire(j1["2"], (116.84, j1["2"][1]), (116.84, 109.22), (157.48, 109.22))
+    power.power("GND", (116.84, 109.22))
+    power.power_flag((157.48, 109.22))
+
+    link = {"BUTTON": ("output", "right", 15.24)}
+    button = board.section("Button input", (96.52, 60.96), "R1 holds BUTTON low until the button is pressed.", link)
+    wires = {1: ("12 V DC", "red", "Button, wire 1"), 2: ("0 to 12 V DC", "white", "Button, wire 2")}
+    j2 = button.connector("J2", "Connector:Conn_01x02_Pin", "BUTTON", (101.6, 76.2), header(2), wires)
+    button.wire(j2["1"], (137.16, j2["1"][1]))
+    button.power("+12V", (137.16, j2["1"][1]))
+    node = (116.84, 99.06)
+    r1 = button.part("R1", "Device:R", "10k", (116.84, 111.76), 0, RESISTOR)
+    button.wire(j2["2"], (116.84, j2["2"][1]), node, r1["1"])
+    button.wire(r1["2"], (116.84, 124.46))
+    button.power("GND", (116.84, 124.46))
+    if shared_part:
+        button.label("PRESSED", (121.92, node[1]))
+        supplies = button.part("U1", "Amplifier_Operational:LM358", "LM358", (195.58, 71.12), unit=3)
+        button.power("+12V", supplies["8"])
+        button.power("GND", supplies["4"])
+    end = buffer(button, 1, node) if shared_part else node
+    button.wire(end, (213.36, end[1]))
+    button.link("BUTTON", "output", (213.36, end[1]), "right")
+
+    link = {"BUTTON": ("input", "left", 15.24)}
+    if continued:
+        link["GATE"] = ("output", "right", 22.86)
+    driver = board.section("Lamp driver", (172.72, 60.96), "Q1 connects the lamp to GND while BUTTON is high.", link)
+    start = (81.28, 99.06)
+    driver.link("BUTTON", "input", start, "left")
+    if continued:
+        r2 = driver.part("R2", "Device:R", "100", (152.4, 99.06), 90, RESISTOR, None, (-3, -5), (-3, -2.5))
+        left, right = sorted(r2.values())
+        driver.wire(start, left)
+        driver.wire(right, (213.36, 99.06))
+        driver.link("GATE", "output", (213.36, 99.06), "right")
+        link = {"GATE": ("input", "left", 15.24)}
+        driver = board.section("Lamp driver (2)", (172.72, 121.92), "The rest of the lamp driver.", link)
+        driver.link("GATE", "input", start, "left")
+    gate = buffer(driver, 2, start) if shared_part else start
+    if shared_part:
+        driver.label("GATE", (gate[0] + 5.08, gate[1]))
+    lamp_wires = {1: ("12 V DC", CABLE, "Lamp +"), 2: ("0 to 12 V DC", CABLE, "Lamp -")}
+    j3 = driver.connector("J3", "Connector:Conn_01x02_Pin", "LAMP", (101.6, 60.96), header(2), lamp_wires)
+    driver.wire(j3["1"], (137.16, j3["1"][1]))
+    driver.power("+12V", (137.16, j3["1"][1]))
+    fet = "Package_TO_SOT_THT:TO-220-3_Vertical"
+    q1 = driver.part("Q1", "Transistor_FET:IRLZ44N", "IRLZ44N", (200.66, gate[1]), 0, fet, None, (10, -1.5), (10, 1.5))
+    driver.wire(gate, q1["1"])
+    driver.wire(j3["2"], (q1["2"][0], j3["2"][1]), q1["2"])
+    driver.label("LAMP-", (142.24, j3["2"][1]))
+    driver.wire(q1["3"], (q1["3"][0], 124.46))
+    driver.power("GND", (q1["3"][0], 124.46))
+
+    if power_light:
+        light = board.section("Power light", (20.32, 121.92), "D1 is lit while the board has power.", {})
+        r3 = light.part("R3", "Device:R", "1k", (101.6, 76.2), 0, RESISTOR)
+        led = "LED_THT:LED_D5.0mm"
+        d1 = light.part("D1", "Device:LED", "green", (101.6, 91.44), 90, led, None, (12, -1.5), (12, 1.5))
+        light.power("+12V", r3["1"])
+        light.wire(r3["2"], d1["2"])
+        light.power("GND", d1["1"])
+
+    board.top.wire((147.32, 76.2), (172.72, 76.2))
+    board.top.label("BUTTON", (149.86, 76.2))
+    if continued:
+        across = ((233.68, 83.82), (233.68, 114.3), (165.1, 114.3), (165.1, 137.16))
+        board.top.wire((223.52, 83.82), *across, (172.72, 137.16))
+        board.top.label("GATE", (180.34, 114.3))
+    return board
+
+
+def buffer(sheet: Sheet, unit: int, start: Point) -> Point:
+    """Draws half of U1 as a buffer with its input at start, and returns where its output is."""
+    at = (157.48, start[1] + 2.54)
+    above: tuple[Point, Point] = ((0, -11), (0, -8.5))
+    u1 = sheet.part("U1", "Amplifier_Operational:LM358", "LM358", at, 0, "", None, *above, unit=unit)
+    plus, minus, output = (u1[pin] for pin in (("3", "2", "1") if unit == 1 else ("5", "6", "7")))
+    sheet.wire(start, plus)
+    below = start[1] + 12.7
+    sheet.wire(minus, (minus[0], below), (output[0], below), output)
+    return output
+
+
 if __name__ == "__main__":
-    for drawn in (cupboard_light(), many_pins()):
+    lamps = (
+        lamp("section-not-drawn"),
+        lamp("section-not-in-overview", power_light=True),
+        lamp("link-not-drawn"),
+        lamp("link-not-in-overview"),
+        lamp("off-board-not-drawn"),
+        lamp("off-board-not-in-overview"),
+        lamp("continued-section", continued=True),
+        lamp("shared-part", shared_part=True),
+    )
+    for drawn in (cupboard_light(), many_pins(), *lamps):
         drawn.save()
         print(f"Drew {drawn.folder.relative_to(REPO)}")

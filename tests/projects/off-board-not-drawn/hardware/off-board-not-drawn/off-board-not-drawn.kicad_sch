@@ -1,0 +1,182 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "79de7ed0-c549-588f-917c-2edc21ce4a21")
+	(paper "USLetter")
+	(title_block
+		(title "off-board-not-drawn")
+		(date "2026-12-27")
+		(rev "V1")
+	)
+	(lib_symbols)
+	(wire
+		(pts
+			(xy 147.32 76.2)
+			(xy 172.72 76.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b99b921e-088a-56b8-970a-a6ccfc76b0e7")
+	)
+	(text "Lights a lamp while a button is held down."
+		(exclude_from_sim no)
+		(at 20 25 0)
+		(effects
+			(font
+				(size 2 2)
+			)
+			(justify left top)
+		)
+		(uuid "2af818b4-0666-575f-bbc2-5c6132422ed3")
+	)
+	(sheet
+		(at 20.32 60.96)
+		(size 50.8 30.48)
+		(stroke
+			(width 0.25)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "b74c43c2-2bd8-5cab-971a-d7164ab88144")
+		(property "Sheetname" "Power input"
+			(at 20.32 59.96 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "power-input.kicad_sch"
+			(at 20.32 92.44 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "off-board-not-drawn"
+				(path "/79de7ed0-c549-588f-917c-2edc21ce4a21"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 96.52 60.96)
+		(size 50.8 30.48)
+		(stroke
+			(width 0.25)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "7afdadd9-df0e-5cb3-af7e-52b5bf1ae20c")
+		(property "Sheetname" "Button input"
+			(at 96.52 59.96 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "button-input.kicad_sch"
+			(at 96.52 92.44 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left top)
+			)
+		)
+		(pin "BUTTON" output
+			(at 147.32 76.2 0)
+			(uuid "57c5942c-143c-5516-a814-00f5b0a55bae")
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "off-board-not-drawn"
+				(path "/79de7ed0-c549-588f-917c-2edc21ce4a21"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 172.72 60.96)
+		(size 50.8 30.48)
+		(stroke
+			(width 0.25)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "ab473893-44b6-5820-831e-077282cdfd4b")
+		(property "Sheetname" "Lamp driver"
+			(at 172.72 59.96 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "lamp-driver.kicad_sch"
+			(at 172.72 92.44 0)
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left top)
+			)
+		)
+		(pin "BUTTON" input
+			(at 172.72 76.2 180)
+			(uuid "24536f71-81d1-516a-a019-dbae3ed12277")
+			(effects
+				(font
+					(size 2 2)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "off-board-not-drawn"
+				(path "/79de7ed0-c549-588f-917c-2edc21ce4a21"
+					(page "4")
+				)
+			)
+		)
+	)
+	(label "BUTTON"
+		(at 149.86 76.2 0)
+		(effects
+			(font
+				(size 2 2)
+			)
+			(justify left bottom)
+		)
+		(uuid "2fa2141d-a3d0-5b9e-bb7a-8abcbc5a16cf")
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

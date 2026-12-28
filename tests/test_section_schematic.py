@@ -4,17 +4,11 @@ from pathlib import Path
 
 import pdfplumber
 import pytest
-from command import EXAMPLES, PdfPages, copy_project, edit_sheet, needs_kicad, pcb_docs, rejected, replace_once, squash
+from command import PdfPages, copy_project, edit_sheet, needs_kicad, pcb_docs, rejected, replace_once, squash
 
 pytestmark = needs_kicad
 
 LETTER = (792, 612)
-
-
-@pytest.fixture
-def light(tmp_path: Path) -> Path:
-    """The correct project with one drawn board."""
-    return copy_project(EXAMPLES / "cupboard-light", tmp_path)
 
 
 def build(project: Path) -> Path:

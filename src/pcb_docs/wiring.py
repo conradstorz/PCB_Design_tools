@@ -30,7 +30,7 @@ def read_wiring(parts: Iterable[Part]) -> tuple[list[Row], list[Problem]]:
     """Reads every connector pin's wiring, and lists each fact that is missing or can't be right."""
     rows: list[Row] = []
     problems: list[Problem] = []
-    connectors = sorted(filter(_is_connector, parts), key=lambda part: _numeric_order(part.ref))
+    connectors = sorted(filter(is_connector, parts), key=lambda part: _numeric_order(part.ref))
     nets = {net for part in connectors for net in part.nets.values() if net}
     uses = Counter(net.signal for net in nets)  # Different sheets can use the same label for different nets.
     for part in connectors:
@@ -57,14 +57,14 @@ def _mistakes(pin: str, net: Net | None, facts: dict[str, str]) -> Iterator[str]
         if filled:
             yield f"isn't connected to anything, but {' and '.join(filled)} is filled in"
         return
-    if net.signal.startswith("Net-("):  # KiCad makes up such a name for a net that has none.
+    if not net.has_label:
         yield "its signal has no name; add a net label"
     for fact, text in facts.items():
         if not text:
             yield f'has no {fact.lower()}; fill in the field "Pin {pin} {fact}"'
 
 
-def _is_connector(part: Part) -> bool:
+def is_connector(part: Part) -> bool:
     """Accepts any sign of a connector, because one that is overlooked would be missing without notice."""
     if part.symbol.startswith("TestPoint") or re.match(r"TP\d", part.ref):  # KiCad keeps these among its connectors.
         return False
