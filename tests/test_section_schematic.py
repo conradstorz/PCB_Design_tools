@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pdfplumber
 import pytest
-from command import EXAMPLES, PdfPages, copy_project, edit_sheet, needs_kicad, pcb_docs, rejected, replace_once, squash
+from command import PdfPages, copy_project, edit_sheet, needs_kicad, pcb_docs, rejected, replace_once, squash
 
 pytestmark = needs_kicad
 

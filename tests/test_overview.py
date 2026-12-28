@@ -12,7 +12,6 @@ from command import (
     edit_overview,
     pcb_docs,
     rejected,
-    replace_once,
     snapshot,
     squash,
 )
