@@ -26,6 +26,8 @@ uvx --from git+https://github.com/conradstorz/PCB_Design_tools pcb-docs .
 
 ## Start a project
 
+If the design isn't decided yet, start with [Building the first new project](https://github.com/conradstorz/PCB_Design_tools/blob/main/docs/first-project.md).
+
 1. **Get the overview description file.** Copy the one from workshop-fan to `hardware/overview.toml`:
 
    ```
